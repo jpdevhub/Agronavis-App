@@ -3,15 +3,17 @@ import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { MaterialIcons } from '@expo/vector-icons';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
-import { SahayakGateway } from '@/features/sahayak';
+import { QuickAskHost } from '@/features/sahayak/components/QuickAskHost';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
 // Exactly 4 tabs — no more, no less.
 const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'dashboard/index', title: 'Dashboard', icon: 'dashboard'    },
-  { name: 'farm',            title: 'My Farms',  icon: 'agriculture'  },
-  { name: 'scan',            title: 'AI Scanner',icon: 'photo-camera' },
+  // Short enough that four labels and the assistant fit one row on a small
+  // phone. "AI Scanner" and "Dashboard" pushed the bar past both edges.
+  { name: 'dashboard/index', title: 'Home',      icon: 'home'         },
+  { name: 'farm',            title: 'Farms',     icon: 'map'          },
+  { name: 'scan',            title: 'Scan',      icon: 'photo-camera' },
   { name: 'community/index', title: 'Community', icon: 'groups'       },
 ];
 
@@ -51,7 +53,7 @@ export default function TabsLayout() {
         />
       ))}
     </Tabs>
-    <SahayakGateway />
+    <QuickAskHost />
     </>
   );
 }

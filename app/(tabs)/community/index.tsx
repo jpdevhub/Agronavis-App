@@ -14,7 +14,6 @@ import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '
 import { showAlert } from '@/utils/alert';
 import { useFarmer } from '@/hooks/useFarmer';
 import { useNotifications } from '@/hooks/useNotifications';
-import { SAHAYAK_FAB_SPACE } from '@/features/sahayak';
 import { useAuthStore } from '@/store/useAuthStore';
 import { storageApi } from '@/services/endpoints';
 import { useCommunityPosts, useCreatePost, useToggleVote } from '@/hooks/useCommunityPosts';
@@ -455,7 +454,7 @@ export default function CommunityScreen() {
         {/* Clear of the tab bar AND the Sahayak pill floating above it. This
             allowed for the bar alone, so the last card sat behind the pill
             and could not be read or tapped. */}
-        <View style={{ height: tabBarHeight + SAHAYAK_FAB_SPACE + Spacing.xl }} />
+        <View style={{ height: tabBarHeight + Spacing.xl }} />
       </ScrollView>
       </>
       )}

@@ -5,7 +5,6 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isPlausibleField } from '@/constants/field';
-import { SAHAYAK_FAB_SPACE } from '@/features/sahayak';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -263,7 +262,7 @@ export default function MyFarmsScreen() {
             </TouchableOpacity>
           )}
 
-          <View style={{ height: tabBarHeight + SAHAYAK_FAB_SPACE }} />
+          <View style={{ height: tabBarHeight }} />
         </ScrollView>
       )}
     </View>
