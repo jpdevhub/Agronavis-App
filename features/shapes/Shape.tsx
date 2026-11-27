@@ -6,9 +6,10 @@ import { shapePath, type ShapeName } from './geometry';
 /**
  * One Expressive shape, filled, with its content centred on top.
  *
- * The silhouette is the point, so the SVG sits behind rather than clipping:
- * clipping a view to a path costs a layer on Android and gains nothing when
- * the child is a letter or an icon.
+ * The shape is laid out normally and the content floats over it, rather than
+ * the reverse. Absolutely positioning the SVG meant trusting every parent to
+ * establish a containing block — and where one did not, the shape escaped
+ * its card and drew itself somewhere else entirely.
  */
 export function Shape({
   name,
@@ -25,14 +26,19 @@ export function Shape({
 }) {
   return (
     <View style={[{ width: size, height: size }, styles.wrap, style]}>
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+      <Svg width={size} height={size}>
         <Path d={shapePath(name, size)} fill={color} />
       </Svg>
-      {children}
+      {children ? <View style={styles.content}>{children}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'center' },
+  wrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  content: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

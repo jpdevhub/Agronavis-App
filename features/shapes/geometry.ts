@@ -31,7 +31,11 @@ interface Spec {
    *
    * The outline is a cosine swept around the circle — radius rises and falls
    * `lobes` times between `inner` and 1 — so every lobe is identical and the
-   * curve has no corner to overshoot. Building it from arcs instead, a crest
+   * curve has no corner to overshoot.
+   *
+   * These are drawn at 36pt with a letter inside as often as they are drawn
+   * large, so the lobes stay shallow: a clover deep enough to look like one
+   * at 100pt closes to a pinched X at badge size and crowds the letter. Building it from arcs instead, a crest
    * arc meeting a trough arc, grows a horn at each junction.
    */
   inner: number;
@@ -46,10 +50,10 @@ interface Spec {
 const SPECS: Record<ShapeName, Spec> = {
   cookie9: { lobes: 9, inner: 0.88 },
   cookie12: { lobes: 12, inner: 0.9 },
-  clover: { lobes: 4, inner: 0.52, rotate: 45 },
+  clover: { lobes: 4, inner: 0.74, rotate: 45 },
   sunny: { lobes: 8, inner: 0.86 },
   softburst: { lobes: 10, inner: 0.87 },
-  flower: { lobes: 8, inner: 0.66 },
+  flower: { lobes: 8, inner: 0.82 },
   pentagon: { lobes: 5, inner: 1, polygon: true, corner: 0.22, rotate: -90 },
 };
 
