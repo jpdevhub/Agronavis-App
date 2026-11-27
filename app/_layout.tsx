@@ -245,6 +245,9 @@ function AppShell() {
         <Stack.Screen name="fires/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="root-zone/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="crop-health/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="search" options={{ animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="schemes/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="schemes/[id]" options={{ animation: 'slide_from_right' }} />
         {/*
           Sahayak was the only full-screen route missing from this list.
           Expo Router still routed to it, but inside a Stack whose children
