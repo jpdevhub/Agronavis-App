@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
@@ -6,6 +6,7 @@ import { Loader } from '@/components/ui';
 import { useFarmFires } from '@/hooks/useFires';
 import { useFarmStore } from '@/store/useFarmStore';
 import { fireWatchState } from '@/features/insight/cardState';
+import { StubbleCard } from './StubbleCard';
 
 /**
  * Whether stubble smoke is heading for this field.
@@ -17,7 +18,7 @@ import { fireWatchState } from '@/features/insight/cardState';
  */
 export function FireWatchCard() {
   const router = useRouter();
-  const { report, fires, upwindCount, activeCount, nearestKm, isLoading, live } = useFarmFires();
+  const { report, fires, upwindCount, activeCount, isLoading, live } = useFarmFires();
   // A mapped field, not a farm: smoke blowing over a sign-up pin is not a
   // warning about anyone's crop.
   const hasField = Boolean(useFarmStore((s) => s.activeFieldId));
@@ -98,11 +99,6 @@ export function FireWatchCard() {
   const anyNear = state.fireCount > 0;
   const nearestActiveKm = Math.round(state.nearestKm ?? 0);
 
-  const tone = upwind
-    ? { ground: Colors.errorContainer, ink: Colors.onErrorContainer, icon: 'local-fire-department' as const }
-    : anyNear
-      ? { ground: Colors.tertiaryContainer, ink: Colors.onTertiaryContainer, icon: 'visibility' as const }
-      : { ground: Colors.secondaryContainer, ink: Colors.onSecondaryContainer, icon: 'check-circle' as const };
 
   const headline = upwind
     ? `${upwindCount} fire${upwindCount === 1 ? '' : 's'} upwind of you`
@@ -119,32 +115,13 @@ export function FireWatchCard() {
         }.`;
 
   return (
-    <Pressable
+    <StubbleCard
+      headline={headline}
+      detail={detail}
+      tone={upwind ? 'upwind' : anyNear ? 'nearby' : 'clear'}
+      behindBy={state.stale ? 'last reading held' : 'about 3 hours behind'}
       onPress={() => router.push('/fires' as never)}
-      accessibilityRole="button"
-      accessibilityLabel={`${headline}. Open the fire map.`}
-      style={({ pressed }) => [styles.card, { backgroundColor: tone.ground }, pressed && styles.pressed]}
-    >
-      <View style={styles.head}>
-        <View style={[styles.badge, { backgroundColor: 'rgba(255,255,255,0.45)' }]}>
-          <MaterialIcons name={tone.icon} size={22} color={tone.ink} />
-        </View>
-        <View style={styles.headText}>
-          <Text style={[styles.eyebrow, { color: tone.ink }]}>STUBBLE WATCH</Text>
-          <Text style={[styles.headline, { color: tone.ink }]}>{headline}</Text>
-        </View>
-        <MaterialIcons name="chevron-right" size={24} color={tone.ink} />
-      </View>
-
-      <Text style={[styles.detail, { color: tone.ink }]}>
-        {detail}
-        {state.stale ? ' Shown from the last successful check.' : ''}
-      </Text>
-
-      <Text style={[styles.source, { color: tone.ink }]}>
-        NASA FIRMS · satellite, about 3 hours behind
-      </Text>
-    </Pressable>
+    />
   );
 }
 

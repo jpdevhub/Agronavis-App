@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import type { NearbyFire } from '@agronavis/shared-types';
 import { EmptyState, Loader, NavScrim } from '@/components/ui';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { useFarmFires, useFireSummary } from '@/hooks/useFires';
+import { FireCompass, compassName } from '@/components/fires/FireCompass';
+import { FireRow, intensity } from '@/components/fires/FireRow';
 
 /** A day count as a farmer would say it, not as the API counts it. */
 function windowText(days: number | undefined): string {
@@ -33,8 +33,6 @@ function sinceText(iso: string | null | undefined): string {
 }
 
 /** Compass point for a bearing, which reads faster than degrees. */
-const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const compass = (deg: number): string => COMPASS[Math.round(deg / 45) % 8]!;
 
 /**
  * Brightness as plain words.
@@ -44,38 +42,7 @@ const compass = (deg: number): string => COMPASS[Math.round(deg / 45) % 8]!;
  * fully alight is worth showing, because it is the difference between a haze
  * and a day indoors.
  */
-function intensity(k: number): string {
-  if (k >= 360) return 'Burning hard';
-  if (k >= 330) return 'Well alight';
-  if (k > 0) return 'Smouldering';
-  return 'Detected';
-}
 
-function FireRow({ fire }: { fire: NearbyFire }) {
-  const when = `${fire.acquiredDate} ${(fire.acquiredTime || '0000').padStart(4, '0').replace(/(\d{2})(\d{2})/, '$1:$2')} UTC`;
-  return (
-    <View style={[styles.fireRow, fire.upwind && styles.fireRowUpwind]}>
-      <View style={styles.fireDist}>
-        <Text style={styles.fireKm}>{Math.round(fire.distanceKm)}</Text>
-        <Text style={styles.fireKmUnit}>km</Text>
-      </View>
-      <View style={styles.fireText}>
-        <Text style={styles.fireHead}>
-          {compass(fire.bearingDeg)} of you{fire.region ? ` · ${fire.region}` : ''}
-        </Text>
-        <Text style={styles.fireSub}>
-          {intensity(fire.brightnessK)} · seen {when}
-        </Text>
-      </View>
-      {fire.upwind ? (
-        <View style={styles.upwindTag}>
-          <MaterialIcons name="air" size={14} color={Colors.onErrorContainer} />
-          <Text style={styles.upwindTagText}>Upwind</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
 
 export default function FiresScreen() {
   const goBack = useGoBack('/(tabs)/dashboard');
@@ -233,9 +200,24 @@ export default function FiresScreen() {
                     ? `${near.fires.length} on record over the last six months, listed below newest first.`
                     : near.report.windFromDeg === null
                       ? 'The wind direction is unknown right now, so every fire is listed.'
-                      : `Wind is coming from the ${compass(near.report.windFromDeg)}. Only fires in that direction send their smoke to you.`}
+                      : `Wind is coming from the ${compassName(near.report.windFromDeg)}. Only fires in that direction send their smoke to you.`}
                 </Text>
               </View>
+              {/*
+                Direction before distance.
+                A list sorted by distance answers "how close", which is the
+                wrong question — a fire eight kilometres downwind is nothing
+                and one twenty kilometres upwind is smoke by evening. The
+                plot shows which is which; the list below reads it out.
+              */}
+              <View style={styles.card}>
+                <FireCompass
+                  fires={near.fires.slice(0, 12)}
+                  windFromDeg={near.report.windFromDeg}
+                  radiusKm={near.report.radiusKm}
+                />
+              </View>
+
               {/* Ten to read, forty more on request — every one a real
                   detection, newest first. */}
               {near.fires.slice(0, showAll ? 50 : 10).map((f, i) => (
@@ -328,25 +310,6 @@ const styles = StyleSheet.create({
 
   totalNumber: { ...TypeEmphasized.displaySmall, color: Colors.onSurface },
   totalLabel: { ...Type.bodyMedium, color: Colors.onSurfaceVariant, textAlign: 'center' },
-
-  fireRow: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
-    padding: Spacing.md, borderRadius: Shape.large,
-    backgroundColor: Colors.surfaceContainerLow,
-  },
-  fireRowUpwind: { backgroundColor: Colors.errorContainer },
-  fireDist: { width: 48, alignItems: 'center' },
-  fireKm: { ...TypeEmphasized.titleMedium, color: Colors.onSurface },
-  fireKmUnit: { ...Type.bodySmall, color: Colors.onSurfaceVariant },
-  fireText: { flex: 1, gap: 2 },
-  fireHead: { ...Type.titleSmall, color: Colors.onSurface },
-  fireSub: { ...Type.bodySmall, color: Colors.onSurfaceVariant },
-  upwindTag: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: Spacing.sm, height: 26, borderRadius: Shape.full,
-    backgroundColor: 'rgba(255,255,255,0.5)',
-  },
-  upwindTagText: { ...Type.labelSmall, color: Colors.onErrorContainer },
   moreBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs,
     paddingVertical: Spacing.md, marginTop: Spacing.xs,
