@@ -7,12 +7,14 @@ import { mapsReady } from '@/features/maps/init';
 import { Loader, NavScrim } from '@/components/ui';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Env } from '@/constants/env';
+import { useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useNdvi } from '@/hooks/useSatellite';
 import { useFarmFields } from '@/hooks/useFarmFields';
 import { useFarmStore } from '@/store/useFarmStore';
 import { vigourState } from '@/features/insight/cardState';
 import { useHeatmapFile } from '@/features/insight/heatmapFile';
+import { PassChart } from '@/components/insight/PassChart';
 
 const SATELLITE_STYLE = 'mapbox://styles/mapbox/satellite-streets-v12';
 
@@ -41,6 +43,7 @@ const shortDate = (iso: string) =>
  * not have.
  */
 export default function CropHealthScreen() {
+  const router = useRouter();
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const fieldId = useFarmStore((s) => s.activeFieldId);
@@ -208,6 +211,31 @@ export default function CropHealthScreen() {
                 water shortage, or disease taking hold — all of which show from orbit before they
                 are obvious from the gate.
               </Text>
+              <View style={styles.alarmActions}>
+                <Pressable
+                  style={styles.alarmPrimary}
+                  onPress={() => router.push('/(tabs)/scan' as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Scan a leaf"
+                >
+                  <MaterialIcons name="photo-camera" size={20} color={Colors.onError} />
+                  <Text style={styles.alarmPrimaryText}>Scan a leaf</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.alarmSecondary}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/sahayak',
+                      params: { q: 'Why is crop vigour falling on my field?' },
+                    } as never)
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="Ask Sahayak why vigour is falling"
+                >
+                  <MaterialIcons name="mic" size={20} color={Colors.error} />
+                  <Text style={styles.alarmSecondaryText}>Ask Sahayak</Text>
+                </Pressable>
+              </View>
             </View>
           ) : null}
 
@@ -216,26 +244,13 @@ export default function CropHealthScreen() {
             <>
               <Text style={styles.section}>Every pass</Text>
               <View style={styles.card}>
-                {ndvi.history.map((h) => (
-                  <View key={h.date} style={styles.row}>
-                    <Text style={styles.rowDate}>{shortDate(h.date)}</Text>
-                    <View style={styles.rowBarWrap}>
-                      <View
-                        style={[
-                          styles.rowBar,
-                          {
-                            width: `${Math.max(3, Math.min(100, h.ndvi * 100))}%`,
-                            backgroundColor: LEGEND[Math.min(
-                              LEGEND.length - 1,
-                              Math.max(0, Math.floor(h.ndvi / 0.2)),
-                            )]![0],
-                          },
-                        ]}
-                      />
-                    </View>
-                    <Text style={styles.rowValue}>{h.ndvi.toFixed(2)}</Text>
-                  </View>
-                ))}
+                {/*
+                  Oldest first, as a season reads. A column of rows is a log;
+                  bars are a curve — a crop climbing to canopy and then being
+                  cut — and a fall part-way up is visible in a way no single
+                  reading is.
+                */}
+                <PassChart history={[...ndvi.history].reverse()} falling={state.falling} />
               </View>
             </>
           ) : null}
@@ -268,6 +283,18 @@ export default function CropHealthScreen() {
 }
 
 const styles = StyleSheet.create({
+  alarmActions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm },
+  alarmPrimary: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,
+    flex: 1, minHeight: 48, borderRadius: Shape.full, backgroundColor: Colors.error,
+  },
+  alarmPrimaryText: { fontSize: 15, lineHeight: 20, fontWeight: '800', color: Colors.onError },
+  alarmSecondary: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,
+    flex: 1, minHeight: 48, borderRadius: Shape.full,
+    backgroundColor: Colors.surfaceContainerLowest,
+  },
+  alarmSecondaryText: { fontSize: 15, lineHeight: 20, fontWeight: '800', color: Colors.error },
   root: { flex: 1, backgroundColor: Colors.surface },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
@@ -329,12 +356,6 @@ const styles = StyleSheet.create({
   cardTitleAlarm: { ...TypeEmphasized.titleSmall, color: Colors.onErrorContainer },
   cardBody: { ...Type.bodyMedium, color: Colors.onSurfaceVariant, lineHeight: 20 },
   cardBodyAlarm: { ...Type.bodyMedium, color: Colors.onErrorContainer, lineHeight: 20 },
-
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.xs },
-  rowDate: { ...Type.labelLarge, color: Colors.onSurfaceVariant, width: 56 },
-  rowBarWrap: { flex: 1, height: 10, borderRadius: 5, backgroundColor: Colors.surfaceContainerHigh, overflow: 'hidden' },
-  rowBar: { height: '100%', borderRadius: 5 },
-  rowValue: { ...TypeEmphasized.labelLarge, color: Colors.onSurface, width: 42, textAlign: 'right' },
 
   footnote: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: Spacing.md, lineHeight: 18 },
 });
