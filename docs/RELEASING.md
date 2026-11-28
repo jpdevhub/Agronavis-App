@@ -6,8 +6,12 @@ App: [`com.agronavis.app`](https://play.google.com/store/apps/details?id=com.agr
 ## 1. The branch already exists
 
 Work lives on `release/v1.0.1` from the day it opens. First commit sets
-`VERSION` in `app.config.js` and opens the changelog section. By release time
-there's nothing to prepare.
+`version` in `package.json` — the only place it is written, `app.config.js`
+reads it — and opens the changelog section. By release time there's nothing to
+prepare.
+
+The build number is not yours to set. `appVersionSource: "remote"` in
+eas.json means EAS owns `versionCode` and increments it per production build.
 
 ## 2. Merge the release PR
 
