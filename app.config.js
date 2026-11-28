@@ -135,6 +135,7 @@ module.exports = () => ({
       },
     ],
     './plugins/withAbiFilter',
+    './plugins/withR8Optimisation',
     './plugins/withReleaseSigning',
   ],
 
