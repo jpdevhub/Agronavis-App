@@ -34,7 +34,12 @@ module.exports = () => ({
   name: 'Agronavis',
   slug: 'agronavis',
   version: VERSION,
-  orientation: 'portrait',
+  // Not 'portrait'. Android 16 ignores an orientation lock on large screens
+  // regardless of what is declared, so the lock bought nothing there and only
+  // hid that the layouts had never been looked at sideways. They have been
+  // now, so the lock comes off everywhere rather than being a promise the
+  // platform no longer keeps.
+  orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'agronavis',
   userInterfaceStyle: 'automatic',
@@ -135,6 +140,7 @@ module.exports = () => ({
       },
     ],
     './plugins/withAbiFilter',
+    './plugins/withR8Optimisation',
     './plugins/withReleaseSigning',
   ],
 

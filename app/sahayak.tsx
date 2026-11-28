@@ -23,6 +23,7 @@ import { APPROX_SIZE_GB } from '@/features/sahayak/ondevice/modelFile';
 import { useSahayak } from '@/features/sahayak/useSahayak';
 import { useSahayakVoice } from '@/features/sahayak/useSahayakVoice';
 import { LANGUAGES } from '@/constants';
+import { Layout } from '@/constants/layout';
 import { Loader } from '@/components/ui';
 
 const SUGGESTIONS = [
@@ -317,7 +318,7 @@ export default function SahayakScreen() {
             <ScrollView
               ref={scroller}
               style={styles.fill}
-              contentContainerStyle={[styles.thread, messages.length === 0 && styles.threadEmpty]}
+              contentContainerStyle={[Layout.content, styles.thread, messages.length === 0 && styles.threadEmpty]}
               keyboardShouldPersistTaps="handled"
               onContentSizeChange={onContentSizeChange}
               onScroll={onScroll}

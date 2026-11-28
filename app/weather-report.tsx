@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Elevation, Radii, Shape, Spacing } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { Home } from '@/components/insight/homeType';
 import { Skeleton, SectionHead } from '@/components/ui';
 import { WaterBalanceCard } from '@/components/weather/WaterBalanceCard';
@@ -56,7 +57,7 @@ export default function WeatherReportScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <Pressable onPress={() => goBack()} style={styles.iconBtn} accessibilityLabel="Back">
@@ -87,7 +88,7 @@ export default function WeatherReportScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xxl }]}
+        contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xxl }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />

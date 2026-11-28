@@ -18,6 +18,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { AppNotification } from '@agronavis/shared-types';
 import { EmptyState, Loader, NavScrim } from '@/components/ui';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useNotifications } from '@/hooks/useNotifications';
 
 /** Which icon an alert wears, by the kind of thing it is about. */
@@ -141,7 +142,7 @@ export default function AlertsScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <Pressable
@@ -184,7 +185,7 @@ export default function AlertsScreen() {
         // that is still in flight, a first advisory — and leaving the screen
         // and coming back was the only way to look again.
         <ScrollView
-          contentContainerStyle={styles.emptyScroll}
+          contentContainerStyle={[Layout.content, styles.emptyScroll]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -202,7 +203,7 @@ export default function AlertsScreen() {
         </ScrollView>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + Spacing.xxxl }]}
+          contentContainerStyle={[Layout.content, styles.list, { paddingBottom: insets.bottom + Spacing.xxxl }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl

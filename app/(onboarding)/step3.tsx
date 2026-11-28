@@ -10,6 +10,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { AlertCategory, AlertPreferences } from '@agronavis/shared-types';
 import { ALERT_CATEGORIES } from '@/constants/alerts';
 import { Colors, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { showAlert } from '@/utils/alert';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useOnboardingStore } from '@/store/useOnboardingStore';
@@ -92,7 +93,7 @@ export default function OnboardingStep3() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <TouchableOpacity
@@ -120,7 +121,7 @@ export default function OnboardingStep3() {
       {/* Was a fixed View, so on a short screen the last switch and the
           button below it were simply unreachable. */}
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[Layout.content, styles.scroll]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.iconWrap}>

@@ -14,7 +14,7 @@ export default function SecurityScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + Spacing.sm }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
       <TwoFactorSetup onDone={() => goBack()} />
     </View>
   );

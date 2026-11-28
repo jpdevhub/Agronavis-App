@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { EmptyState, Loader, NavScrim } from '@/components/ui';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useFarmFires, useFireSummary } from '@/hooks/useFires';
 import { FireCompass, compassName } from '@/components/fires/FireCompass';
 import { FireRow, intensity } from '@/components/fires/FireRow';
@@ -65,7 +66,7 @@ export default function FiresScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <Pressable onPress={() => goBack()} style={styles.back} hitSlop={8} accessibilityRole="button">
@@ -81,7 +82,7 @@ export default function FiresScreen() {
         <View style={styles.centre}><Loader size={48} /></View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
+          contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />

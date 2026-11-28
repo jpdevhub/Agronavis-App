@@ -33,7 +33,7 @@ export function LegalDocument({ title, updated, intro, sections }: LegalDocument
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <Pressable

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { CropSuggestion, EligibleCrop } from '@agronavis/shared-types';
 import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { cropApi } from '@/services/endpoints';
 import { useFarmStore } from '@/store/useFarmStore';
 import { useFarmFields } from '@/hooks/useFarmFields';
@@ -168,7 +169,7 @@ export default function ChooseCropScreen() {
           body="Draw a boundary so the crops offered here match where your land is."
         />
       ) : view === 'map' ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
+        <ScrollView contentContainerStyle={[Layout.content, { paddingBottom: insets.bottom + 120 }]}>
           <IndiaMap states={myStates} selected={shownState} onSelect={setTappedState} />
           <View style={styles.statePanel}>
             {!shownState ? (
@@ -229,7 +230,7 @@ export default function ChooseCropScreen() {
           </View>
 
           <ScrollView
-            contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 120 }]}
+            contentContainerStyle={[Layout.content, styles.listContent, { paddingBottom: insets.bottom + 120 }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >

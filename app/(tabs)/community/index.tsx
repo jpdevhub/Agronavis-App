@@ -11,6 +11,7 @@ import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { showAlert } from '@/utils/alert';
 import { useFarmer } from '@/hooks/useFarmer';
 import { useNotifications } from '@/hooks/useNotifications';
@@ -284,7 +285,7 @@ export default function CommunityScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       {/* ── Top Bar ── */}
       <View style={[styles.topBar, { paddingTop: insets.top + 12 }]}>
@@ -357,7 +358,7 @@ export default function CommunityScreen() {
       )}
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[Layout.content, styles.scroll]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refetch} colors={[Colors.primary]} />}
       >

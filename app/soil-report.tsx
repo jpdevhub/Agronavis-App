@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { MicronutrientSpread, NutrientSpread, SoilReport } from '@agronavis/shared-types';
 import { Colors, Elevation, Radii, Shape, Spacing } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { Home } from '@/components/insight/homeType';
 import { Skeleton, SectionHead } from '@/components/ui';
 import { BandLegend, SpreadRow, isCloseCall } from '@/components/soil/SpreadRow';
@@ -90,7 +91,7 @@ export default function SoilReportScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <Pressable onPress={() => goBack()} style={styles.iconBtn} accessibilityLabel="Back">
@@ -118,7 +119,7 @@ export default function SoilReportScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xxl }]}
+        contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xxl }]}
         showsVerticalScrollIndicator={false}
       >
         {report ? (

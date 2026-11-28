@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { FarmTask } from '@agronavis/shared-types';
 import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { FireWatchCard } from '@/components/insight/FireWatchCard';
 import { FieldCard } from '@/components/farm/FieldCard';
 import { ConditionsCard } from '@/components/insight/ConditionsCard';
@@ -248,7 +249,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <AppBar
         avatarUrl={farmer?.avatarUrl}
@@ -265,6 +266,7 @@ export default function DashboardScreen() {
         // otherwise the last card — Add a crop, on a farm with none — sits
         // behind one or the other and cannot be tapped.
         contentContainerStyle={[
+          Layout.content,
           styles.scroll,
           { paddingBottom: tabBarHeight + Spacing.xl },
         ]}

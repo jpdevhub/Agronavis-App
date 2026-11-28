@@ -7,6 +7,7 @@ import { SoilProfile } from '@/components/insight/SoilProfile';
 import { SaturationScale } from '@/components/insight/SaturationScale';
 import { IrrigationCheck } from '@/components/insight/IrrigationCheck';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useWeather } from '@/hooks/useWeather';
 import { useFarmStore } from '@/store/useFarmStore';
@@ -126,7 +127,7 @@ export default function RootZoneScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <Pressable onPress={() => goBack()} style={styles.back} hitSlop={8} accessibilityRole="button">
@@ -142,7 +143,7 @@ export default function RootZoneScreen() {
         <View style={styles.centre}><Loader size={48} /></View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
+          contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />

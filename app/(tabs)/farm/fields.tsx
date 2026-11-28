@@ -15,6 +15,7 @@ import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Button, Card, EmptyState, Skeleton } from '@/components/ui';
 import { Colors, Radii, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { confirmAction } from '@/utils/alert';
 import { useDeleteField, useFarmFields } from '@/hooks/useFarmFields';
 import { useFarmStore } from '@/store/useFarmStore';
@@ -47,7 +48,7 @@ export default function MappedFieldsScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Pressable onPress={() => goBack()} style={styles.backBtn} accessibilityRole="button">
@@ -58,7 +59,7 @@ export default function MappedFieldsScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[Layout.content, styles.scroll]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />}
       >
