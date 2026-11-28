@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { CONTENT_MAX_WIDTH, cappedHeight } from '@/constants/layout';
 import Svg, { Path, G } from 'react-native-svg';
 import { geoMercator, geoPath } from 'd3-geo';
 import type { FeatureCollection, Geometry } from 'geojson';
@@ -48,12 +49,17 @@ export function IndiaMap({
   height?: number;
 }) {
   const india = useIndia();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, height: windowHeight } = useWindowDimensions();
 
-  const width = screenWidth;
-  // India is taller than it is wide; this keeps Kanyakumari and Kashmir both
-  // on screen without letterboxing the middle.
-  const mapHeight = height ?? Math.round(width * 1.1);
+  // The map lives in a clamped column like the rest of the content, so it
+  // reads at the same width as the cards around it instead of sprawling.
+  const width = Math.min(screenWidth, CONTENT_MAX_WIDTH);
+
+  // India is taller than it is wide, and following that shape unconditionally
+  // is what broke in landscape: 1.1 times a 900dp width is a 990dp map in a
+  // 400dp window, so the whole screen became one long scroll through it.
+  // Height is the scarce axis there, so it gives up the aspect instead.
+  const mapHeight = height ?? cappedHeight(width, windowHeight, 1.1, 0.62);
 
   const paths = useMemo(() => {
     const projection = geoMercator().fitSize([width, mapHeight], india);
@@ -98,5 +104,5 @@ export function IndiaMap({
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: '100%', backgroundColor: Colors.surface },
+  wrap: { alignSelf: 'center', backgroundColor: Colors.surface },
 });
