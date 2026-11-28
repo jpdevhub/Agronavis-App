@@ -11,6 +11,25 @@ the bump rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 Each release is built on a branch named after it, and every commit that changes
 something a farmer would notice adds its line here as it happens.
 
+## [1.1.0] — unreleased
+
+### Added
+
+- **Material 3 Expressive throughout.** Every screen redrawn: the brand's green
+  through the neutrals, shapes that carry meaning in their outline, and one
+  type scale so a heading and the row beneath it belong together.
+- **Search.** Every screen and feature in one list, reached from the bar at the
+  top of the home screen. Type what you want in your own words — urea finds
+  soil, parali finds stubble fires, bhav finds mandi prices.
+- **Full pages for the readings that had only cards**: weather, soil health,
+  root zone water, crop health and stubble fires.
+- **Government schemes.** The list, any scheme in full, and the one worth
+  acting on next on the home screen.
+- **Ask Sahayak without leaving the screen**, with suggestions built from what
+  is in front of you.
+- Finished the season? The field offers next season's crop instead of going
+  blank.
+
 ## [1.0.1] — unreleased
 
 ### Added
@@ -181,6 +200,7 @@ Builds from before the first public release, kept for the record.
 
 ---
 
-[unreleased]: https://github.com/jpdevhub/Agronavis-App/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/jpdevhub/Agronavis-App/compare/v1.0.1...HEAD
+[1.1.0]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.1.0
 [1.0.1]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.0.1
 [1.0.0]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.0.0
