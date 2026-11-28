@@ -202,7 +202,7 @@ The crop list is the one the government scheme recognises for your state, so
 nothing offered is irrelevant to where you farm. Choosing one builds a dated
 task list from sowing through to harvest.
 
-**Since 1.0.1** the list is ranked for the field you picked and the month you
+**Since 1.1.0** the list is ranked for the field you picked and the month you
 are in, on its soil, its weather and today's mandi price, with what counts
 against each crop written beside it. Nothing is removed: the field is the
 farmer's, and a ranking is an argument, not a gate. A crop the data cannot

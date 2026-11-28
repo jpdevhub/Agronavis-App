@@ -19,7 +19,6 @@ on:
 env:
   # No GPU on a runner, and the CPU binaries are already in the package.
   ONNXRUNTIME_NODE_INSTALL: skip
-  NODE_VERSION: '22'
   JAVA_VERSION: '17'
   # Fail the build if the APK regresses past this. The target is ~50 MB.
   MAX_APK_MB: '60'
@@ -35,7 +34,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
 
       - uses: actions/setup-java@v4

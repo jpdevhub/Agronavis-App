@@ -1,19 +1,17 @@
 # Changelog
 
-Every released version, newest first. Version numbers match the Play Store
-release they shipped in; the build number beside each is the Android
-`versionCode`.
+Every version, newest first. Numbers match the Play Store release they shipped
+in; the build number beside each is the Android `versionCode`. Versions below
+1.0.0 are beta, from before the first public release.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-Which bump a change earns is set out in
-[CONTRIBUTING.md](CONTRIBUTING.md#versions).
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
+the bump rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
-Each release is built on a branch named after it — `release/v1.0.1` — and every commit
-that changes something a farmer would notice adds its own line here as it
-happens, rather than being reconstructed from commit subjects at the end.
+Each release is built on a branch named after it, and every commit that changes
+something a farmer would notice adds its line here as it happens.
 
-## [1.0.1] — unreleased
+## [1.1.0] — unreleased
 
 ### Added
 
@@ -23,19 +21,16 @@ happens, rather than being reconstructed from commit subjects at the end.
   the farmer's and the ranking is an argument, not a gate.
 - **The app turns sideways.** Every screen works in landscape, on a tablet and
   on an unfolded foldable, with the reading column held to a width the eye can
-  follow instead of stretched across the whole screen. Android 16 ignores an
-  orientation lock on a large screen anyway, so the lock was not holding the
-  app portrait there — it was only hiding that nobody had looked.
+  follow rather than stretched across the whole screen.
 
 ### Changed
 
-- Smaller, faster build: R8 now runs in full mode, so it inlines and merges
-  rather than only stripping what is unreachable.
+- Smaller, faster build: R8 runs in full mode, inlining and merging as well as
+  stripping what is unreachable.
 
 ### Fixed
 
-- The camera session is stopped on iOS as well as unmounted, so leaving the
-  scanner releases the camera on both platforms.
+- Leaving the scanner releases the camera on iOS as well as Android.
 - Tasks showed the whole farm's work on every field, so sowing dates for the
   cotton appeared against the plot growing rice.
 - Sahayak stopped answering once Android reclaimed the model, and said to try
@@ -137,11 +132,11 @@ do not know.
 
 ---
 
-The versions below were internal builds, made while the app was being written
-and never published to anyone. They are kept because they record how it got
-here, not because anybody could install them.
+## Beta
 
-## [1.2.0] — 2026-10-08 · build 14
+Builds from before the first public release, kept for the record.
+
+## [0.9.0] — 2026-10-08 · build 14
 
 ### Added
 
@@ -162,10 +157,9 @@ here, not because anybody could install them.
 - The scanner identified a photograph of a person as healthy rice at 78%
   confidence. The vegetation check counted any warm-coloured pixel as plant
   tissue, which is also a description of human skin.
-- The app's version had been left at 1.1.5 while the package moved to 1.2.0, so
-  two different builds would have reported the same version.
+- Two builds reported the same version, because it was written in two places.
 
-## [1.1.5] — 2026-10-07 · build 14
+## [0.8.0] — 2026-10-07 · build 14
 
 ### Added
 
@@ -187,6 +181,6 @@ here, not because anybody could install them.
 
 ---
 
-[unreleased]: https://github.com/jpdevhub/Agronavis-App/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.2.0
-[1.1.5]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.1.5
+[unreleased]: https://github.com/jpdevhub/Agronavis-App/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.1.0
+[1.0.0]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.0.0

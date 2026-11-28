@@ -19,8 +19,9 @@ npm install --legacy-peer-deps
 npm run dev                   # Expo on :8081
 ```
 
-Node 22 (`.nvmrc`). `scripts/setup.sh` does the same and tells you which keys
-are still blank. `EXPO_PUBLIC_API_URL` in `.env` picks the API: the deployed one
+Node 22. The version is written once, in `.nvmrc` — `nvm use` reads it here and
+so does every CI workflow, and `package.json` `engines` refuses anything else.
+`scripts/setup.sh` does the same and tells you which keys are still blank. `EXPO_PUBLIC_API_URL` in `.env` picks the API: the deployed one
 by default, or `http://localhost:3001/api/v1` against a backend checkout.
 
 ## Layout
