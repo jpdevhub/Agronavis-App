@@ -30,6 +30,14 @@ export const CONTENT_MAX_WIDTH = 560;
  */
 export const EXPANDED_WIDTH = 600;
 
+/**
+ * The widest a bottom sheet goes, from Material's own guidance for sheets on
+ * an expanded window. Wider than a reading column because a sheet holds rows
+ * and controls rather than prose, and narrower than the window so it still
+ * reads as a sheet laid over the screen and not as a new screen.
+ */
+export const SHEET_MAX_WIDTH = 640;
+
 export function isExpandedWidth(width = Dimensions.get('window').width): boolean {
   return width >= EXPANDED_WIDTH;
 }

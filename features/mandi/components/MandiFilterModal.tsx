@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { SHEET_MAX_WIDTH } from '@/constants/layout';
 import { useIndiaLocationLists } from '../useIndiaLocationLists';
 import type { MandiFilter } from '../useMandiSearch';
 
@@ -119,6 +120,10 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     gap: Spacing.md,
     maxHeight: '86%',
+    // A sheet spanning a 1280dp tablet is a screen, not a sheet.
+    width: '100%',
+    maxWidth: SHEET_MAX_WIDTH,
+    alignSelf: 'center',
   },
   handle: {
     width: 40, height: 4, borderRadius: Shape.full,

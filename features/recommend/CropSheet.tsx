@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { CropSuggestion } from '@agronavis/shared-types';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { SHEET_MAX_WIDTH } from '@/constants/layout';
 import { rupeesExact } from './formatting';
 
 /**
@@ -121,6 +122,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceContainerLow,
     borderTopLeftRadius: Shape.extraLarge, borderTopRightRadius: Shape.extraLarge,
     paddingHorizontal: Spacing.xl, paddingTop: Spacing.sm, maxHeight: '85%',
+    // A sheet spanning a 1280dp tablet is a screen, not a sheet.
+    width: '100%',
+    maxWidth: SHEET_MAX_WIDTH,
+    alignSelf: 'center',
   },
   handle: {
     width: 32, height: 4, borderRadius: Shape.full,

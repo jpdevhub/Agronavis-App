@@ -19,6 +19,7 @@ export {
   CONTENT_MAX_WIDTH,
   EXPANDED_WIDTH,
   Layout,
+  SHEET_MAX_WIDTH,
   cappedHeight,
   isExpandedWidth,
 } from './layout';
