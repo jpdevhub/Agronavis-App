@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useGoBack } from '@/hooks/useGoBack';
 import { SCHEMES } from '@/features/schemes/seed';
 import { daysLeft } from '@/features/schemes/types';
@@ -35,7 +36,7 @@ export default function SchemeScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 120 }]}>
+      <ScrollView contentContainerStyle={[Layout.content, styles.body, { paddingBottom: insets.bottom + 120 }]}>
         <Text style={styles.name}>{scheme.name}</Text>
         <Text style={styles.fullName}>{scheme.fullName}</Text>
         <Text style={styles.summary}>{scheme.summary}</Text>

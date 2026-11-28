@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { Shape as Morph, type ShapeName } from '@/features/shapes';
 import { useGoBack } from '@/hooks/useGoBack';
 import { SCHEMES } from '@/features/schemes/seed';
@@ -47,7 +48,7 @@ export default function SchemesScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + Spacing.xxl }]}>
+      <ScrollView contentContainerStyle={[Layout.content, styles.list, { paddingBottom: insets.bottom + Spacing.xxl }]}>
         <Text style={styles.note}>
           The same list for every farmer. Check the scheme&rsquo;s own page for what
           applies where you are.

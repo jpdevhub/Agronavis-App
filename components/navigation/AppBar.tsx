@@ -2,6 +2,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 
 /**
  * The bar at the top of every main screen.
@@ -94,6 +95,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.md,
     backgroundColor: Colors.surface,
+    // The search field grows to fill this row, so on a wide window an
+    // unclamped bar gave a search box the width of the screen sitting above a
+    // clamped column of cards. Held to the same column so the two line up.
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
   },
   search: {
     flex: 1,

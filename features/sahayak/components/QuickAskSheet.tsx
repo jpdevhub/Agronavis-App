@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { SHEET_MAX_WIDTH } from '@/constants/layout';
 
 /**
  * Sahayak, without leaving the screen.
@@ -131,6 +132,10 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.sm,
     gap: Spacing.md,
     maxHeight: '78%',
+    // A sheet spanning a 1280dp tablet is a screen, not a sheet.
+    width: '100%',
+    maxWidth: SHEET_MAX_WIDTH,
+    alignSelf: 'center',
     ...Elevation.level3,
   },
   grabber: {

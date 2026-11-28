@@ -16,6 +16,7 @@ import { Colors, Elevation, Motion, Shape, Spacing, TypeEmphasized } from '@/con
 import { Shape as Morph } from '@/features/shapes';
 import { useQuickAskStore } from '@/features/sahayak/useQuickAskStore';
 import { Env } from '@/constants';
+import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
@@ -198,7 +199,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    alignSelf: 'stretch',
+    // Was `alignSelf: 'stretch'`, which on a landscape window spread four tabs
+    // and the assistant button across 900dp — a bar too wide to read as one,
+    // with the outer tabs out of thumb reach at either end. The wrap above
+    // centres whatever this is, so a clamp is all it takes.
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
     paddingHorizontal: Spacing.lg,
   },
   assistant: {

@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useSahayakVoice } from '@/features/sahayak/useSahayakVoice';
 import { useFarmer } from '@/hooks/useFarmer';
@@ -153,7 +154,7 @@ export default function SearchScreen() {
       </ScrollView>
 
       <ScrollView
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + Spacing.xxl }]}
+        contentContainerStyle={[Layout.content, styles.list, { paddingBottom: insets.bottom + Spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
