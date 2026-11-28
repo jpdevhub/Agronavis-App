@@ -174,11 +174,26 @@ export default function ScanScreen() {
           squeezing both into one viewport. */}
       <View style={[styles.cameraWrap, { height: cameraHeight }]}>
         {cameraLive && (
+          /*
+           * `active` as well as the conditional mount, because the two cover
+           * different platforms. Unmounting is what releases the camera on
+           * Android (`OnViewDestroys` → `cleanupCamera` → `unbindAll`); on iOS
+           * the view can outlive the unmount, and `active` is the prop
+           * expo-camera provides to stop the session without waiting for it.
+           *
+           * Keep the prop list short and stable. expo-camera's Android module
+           * queues `createCamera()` on a module-scoped coroutine for every
+           * prop update, while cleanup runs on view destroy — so a prop change
+           * still in flight when the view goes away can rebind the camera
+           * after the unbind, leaving it on with nothing left to release it.
+           * Fewer prop changes, smaller window.
+           */
           <CameraView
             ref={cameraRef}
             style={StyleSheet.absoluteFill}
             facing={facing}
             flash={flash}
+            active={cameraLive}
           />
         )}
 

@@ -21,9 +21,21 @@ happens, rather than being reconstructed from commit subjects at the end.
   month, on soil, weather and today's mandi price — with what counts against
   each one written beside it. Nothing is removed from the list: the field is
   the farmer's and the ranking is an argument, not a gate.
+- **The app turns sideways.** Every screen works in landscape, on a tablet and
+  on an unfolded foldable, with the reading column held to a width the eye can
+  follow instead of stretched across the whole screen. Android 16 ignores an
+  orientation lock on a large screen anyway, so the lock was not holding the
+  app portrait there — it was only hiding that nobody had looked.
+
+### Changed
+
+- Smaller, faster build: R8 now runs in full mode, so it inlines and merges
+  rather than only stripping what is unreachable.
 
 ### Fixed
 
+- The camera session is stopped on iOS as well as unmounted, so leaving the
+  scanner releases the camera on both platforms.
 - Tasks showed the whole farm's work on every field, so sowing dates for the
   cotton appeared against the plot growing rice.
 - Sahayak stopped answering once Android reclaimed the model, and said to try

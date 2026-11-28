@@ -22,12 +22,15 @@ const publicEnv = {
 };
 
 /**
- * The user-facing version. The build number is not here on purpose: eas.json
- * sets `appVersionSource: "remote"`, so EAS owns `versionCode` and increments
- * it per production build. A copy in this file would be ignored and would
- * drift.
+ * The user-facing version, read from package.json so there is one place to
+ * change it. It was written in both and they had already drifted — the app
+ * shipped 1.0.1 while package.json still said 1.0.0.
+ *
+ * The build number is deliberately nowhere: eas.json sets
+ * `appVersionSource: "remote"`, so EAS owns `versionCode` and increments it
+ * per production build. A copy here would be ignored and would drift too.
  */
-const VERSION = '1.0.1';
+const { version: VERSION } = require('./package.json');
 
 /** @type {import('expo/config').ExpoConfig} */
 module.exports = () => ({

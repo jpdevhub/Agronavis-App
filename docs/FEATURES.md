@@ -3,10 +3,11 @@
 Every capability in the app, what it gives the person standing in the field,
 and the release it arrived in.
 
-Everything here is in **1.0.0**, the first public release, live on Google Play
-as [`com.agronavis.app`](https://play.google.com/store/apps/details?id=com.agronavis.app).
-The pull request numbers record when each part was built, not when it shipped —
-they all shipped together.
+Everything here is live on Google Play as
+[`com.agronavis.app`](https://play.google.com/store/apps/details?id=com.agronavis.app).
+Unless a section says otherwise it shipped in **1.0.0**, the first public
+release; the pull request numbers record when each part was built, not when it
+shipped.
 
 ---
 
@@ -200,6 +201,12 @@ different places.
 The crop list is the one the government scheme recognises for your state, so
 nothing offered is irrelevant to where you farm. Choosing one builds a dated
 task list from sowing through to harvest.
+
+**Since 1.0.1** the list is ranked for the field you picked and the month you
+are in, on its soil, its weather and today's mandi price, with what counts
+against each crop written beside it. Nothing is removed: the field is the
+farmer's, and a ranking is an argument, not a gate. A crop the data cannot
+speak to is shown as unrated rather than dropped.
 
 > 1,812 crops across 31 states
 
