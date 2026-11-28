@@ -5,7 +5,7 @@ App: [`com.agronavis.app`](https://play.google.com/store/apps/details?id=com.agr
 
 ## 1. The branch already exists
 
-Work lives on `release/v1.1.0` from the day it opens. First commit sets
+Work lives on `release/v1.0.1` from the day it opens. First commit sets
 `version` in `package.json` — the only place it is written, `app.config.js`
 reads it — and opens the changelog section. By release time there's nothing to
 prepare.
@@ -53,7 +53,7 @@ form first — [release/PLAY-DATA-SAFETY.md](release/PLAY-DATA-SAFETY.md).
 ## 6. Tag
 
 ```bash
-git tag -a v1.1.0 -m "1.1.0 — build 13" && git push origin v1.1.0
+git tag -a v1.0.1 -m "1.0.1 — build 13" && git push origin v1.0.1
 ```
 
 ## Hotfix
