@@ -20,9 +20,16 @@ const CORNER_COLOR = Colors.primaryContainer;
 
 export default function ScanScreen() {
   const tabBarHeight = useTabBarHeight();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const router  = useRouter();
   const cameraRef = useRef<CameraView>(null);
+
+  // A share of the height works in portrait, where there is plenty of it.
+  // Landscape has barely 400dp to divide, and giving a quarter of that to
+  // the tips leaves a viewfinder too squat to aim a leaf into — so there it
+  // keeps a fixed strip showing instead of a share.
+  const cameraHeight =
+    windowWidth > windowHeight ? windowHeight - Spacing.xxxl * 2 : windowHeight * 0.74;
 
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing]   = useState<CameraType>('back');
@@ -165,7 +172,7 @@ export default function ScanScreen() {
       {/* The viewfinder gets most of the screen — it is what this page is
           for — and the tips sit below it, reached by scrolling rather than by
           squeezing both into one viewport. */}
-      <View style={[styles.cameraWrap, { height: windowHeight * 0.74 }]}>
+      <View style={[styles.cameraWrap, { height: cameraHeight }]}>
         {cameraLive && (
           <CameraView
             ref={cameraRef}
