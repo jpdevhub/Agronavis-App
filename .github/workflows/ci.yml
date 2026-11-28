@@ -2,43 +2,35 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, release/v*]
   pull_request:
-    branches: [main, develop]
+    # release/v* too: a release PR stacks onto the previous release branch, so
+    # restricting this to main left those PRs with no check on them.
+    branches: [main, release/v*]
+
+# Read-only token: neither workflow writes to the repo.
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  # onnxruntime-node ships the linux-x64 CPU binaries inside the package; its
-  # postinstall only fetches the CUDA ones on top. Runners have no GPU and the
-  # scanner pins the CPU provider, so that download buys nothing — and it is
-  # what was timing out and failing this workflow.
   ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
   verify:
-    name: Lint, typecheck and test
+    name: Typecheck · Lint · Test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-
-      - name: Install
-        run: npm ci --legacy-peer-deps
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
-      # tests/setup.ts supplies the environment the API validates at import
-      # time, so no secrets are needed here.
-      - name: Test
-        run: npm test
+      - run: npm ci --legacy-peer-deps
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
