@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useGoBack } from '@/hooks/useGoBack';
 import { Colors, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { Avatar, Loader, ScreenError } from '@/components/ui';
 import { showAlert } from '@/utils/alert';
 import { useBlockedFarmers, useUnblockFarmer } from '@/hooks/useCommunitySafety';
@@ -51,7 +52,7 @@ export default function BlockedFarmersScreen() {
         <Loader size={28} style={{ marginTop: Spacing.xxl }} />
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xl }]}
+          contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xl }]}
           showsVerticalScrollIndicator={false}
         >
           <Text style={styles.intro}>

@@ -17,6 +17,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { DiseaseReference } from '@agronavis/shared-types';
 import { Button, Card, EmptyState, Loader, Skeleton } from '@/components/ui';
 import { Colors, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { readCapture, releaseCapture } from '@/features/scan';
 import { useDiseaseLibrary } from '@/hooks/useDiseaseLibrary';
 import { cropApi, storageApi } from '@/services/endpoints';
@@ -134,7 +135,7 @@ export default function ScanResultScreen() {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" />
 
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           {imageUri ? (
             <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" />

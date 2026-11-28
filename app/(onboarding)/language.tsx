@@ -6,6 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { LANGUAGES } from '@/constants';
+import { Layout } from '@/constants/layout';
 import { setAppLanguage, isInterfaceReady } from '@/i18n';
 import { useUpdateFarmer } from '@/hooks/useFarmer';
 
@@ -29,7 +30,7 @@ export default function OnboardingLanguage() {
       <StatusBar barStyle="dark-content" />
 
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + Spacing.xxl }]}
+        contentContainerStyle={[Layout.content, styles.scroll, { paddingTop: insets.top + Spacing.xxl }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.icon}>

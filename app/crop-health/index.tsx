@@ -7,6 +7,7 @@ import { mapsReady } from '@/features/maps/init';
 import { Loader, NavScrim } from '@/components/ui';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Env } from '@/constants/env';
+import { Layout } from '@/constants/layout';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useNdvi } from '@/hooks/useSatellite';
 import { useFarmFields } from '@/hooks/useFarmFields';
@@ -100,7 +101,7 @@ export default function CropHealthScreen() {
         <View style={styles.centre}><Loader size={48} /></View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
+          contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />

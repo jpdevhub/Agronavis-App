@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { FarmTask } from '@agronavis/shared-types';
 import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { FireWatchCard } from '@/components/insight/FireWatchCard';
 import { useNdvi, useSatellitePasses } from '@/hooks/useSatellite';
 import { monitoringState, vigourState } from '@/features/insight/cardState';
@@ -297,6 +298,7 @@ export default function DashboardScreen() {
         // otherwise the last card — Add a crop, on a farm with none — sits
         // behind one or the other and cannot be tapped.
         contentContainerStyle={[
+          Layout.content,
           styles.scroll,
           { paddingBottom: tabBarHeight + SAHAYAK_FAB_SPACE + Spacing.xl },
         ]}

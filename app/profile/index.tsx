@@ -12,6 +12,7 @@ import { useFarmer, useUpdateFarmer } from '@/hooks/useFarmer';
 import { farmerApi } from '@/services/endpoints';
 import { isInterfaceReady } from '@/i18n';
 import { LANGUAGES } from '@/constants';
+import { Layout } from '@/constants/layout';
 import { setAppLanguage } from '@/i18n';
 import { Loader, NavScrim } from '@/components/ui';
 
@@ -86,7 +87,7 @@ export default function ProfileScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xl }]}
+          contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xl }]}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.hero}>

@@ -5,6 +5,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Loader, NavScrim } from '@/components/ui';
 import { SoilProfile } from '@/components/insight/SoilProfile';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useWeather } from '@/hooks/useWeather';
 import { useFarmStore } from '@/store/useFarmStore';
@@ -140,7 +141,7 @@ export default function RootZoneScreen() {
         <View style={styles.centre}><Loader size={48} /></View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
+          contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />

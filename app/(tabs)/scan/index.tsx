@@ -9,6 +9,7 @@ import { CameraView, CameraType, useCameraPermissions, FlashMode } from 'expo-ca
 import * as ImagePicker from 'expo-image-picker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Radii, Spacing } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { holdCapture } from '@/features/scan';
 import { Loader } from '@/components/ui';
@@ -156,7 +157,7 @@ export default function ScanScreen() {
         // Grows to the full height so the tips panel can fill whatever the
         // camera leaves. Without it the panel ended at its content and the
         // screen's near-black background showed through underneath.
-        contentContainerStyle={styles.scrollBody}
+        contentContainerStyle={[Layout.content, styles.scrollBody]}
         showsVerticalScrollIndicator={false}
       >
 

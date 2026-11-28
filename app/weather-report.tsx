@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { SolarDay } from '@agronavis/shared-types';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useWeather } from '@/hooks/useWeather';
 import { useFarmStore } from '@/store/useFarmStore';
 import { Loader, NavScrim } from '@/components/ui';
@@ -193,7 +194,7 @@ export default function WeatherReportScreen() {
       ) : (
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + Spacing.xxl }]}
+          contentContainerStyle={[Layout.content, styles.body, { paddingBottom: insets.bottom + Spacing.xxl }]}
         >
           {current && (
             <>

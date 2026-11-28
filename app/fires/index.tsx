@@ -7,6 +7,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { NearbyFire } from '@agronavis/shared-types';
 import { EmptyState, Loader, NavScrim } from '@/components/ui';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useFarmFires, useFireSummary } from '@/hooks/useFires';
 
 /** A day count as a farmer would say it, not as the API counts it. */
@@ -114,7 +115,7 @@ export default function FiresScreen() {
         <View style={styles.centre}><Loader size={48} /></View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
+          contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xxxl }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
