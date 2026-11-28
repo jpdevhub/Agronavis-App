@@ -26,7 +26,7 @@ export default function OnboardingLanguage() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + Spacing.xxl }]}

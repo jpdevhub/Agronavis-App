@@ -229,7 +229,7 @@ function AppShell() {
 
   return (
     <View style={[styles.root, { paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
       {isOffline ? (
         <View style={styles.offline}>
           <Text style={styles.offlineText}>No connection. Changes will sync when you are back.</Text>

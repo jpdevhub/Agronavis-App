@@ -285,7 +285,7 @@ export default function CommunityScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       {/* ── Top Bar ── */}
       <View style={[styles.topBar, { paddingTop: insets.top + 12 }]}>

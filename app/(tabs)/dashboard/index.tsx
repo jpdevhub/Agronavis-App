@@ -257,7 +257,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.topBar, { paddingTop: insets.top + Spacing.md }]}>
         <TouchableOpacity onPress={() => router.push('/profile' as any)} activeOpacity={0.85}>

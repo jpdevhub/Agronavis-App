@@ -47,7 +47,7 @@ export default function MappedFieldsScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Pressable onPress={() => goBack()} style={styles.backBtn} accessibilityRole="button">

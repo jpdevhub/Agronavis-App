@@ -103,7 +103,7 @@ export default function ScanResultScreen() {
   if (capture && !imageUri) {
     return (
       <View style={styles.root}>
-        <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+        <StatusBar barStyle="dark-content" />
         <EmptyState
           icon="photo-camera"
           title="The photo is gone"
@@ -118,7 +118,7 @@ export default function ScanResultScreen() {
   if (save.status === 'saved') {
     return (
       <View style={styles.root}>
-        <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+        <StatusBar barStyle="dark-content" />
         <EmptyState
           icon="check-circle"
           title="Scan saved"

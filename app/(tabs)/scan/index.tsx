@@ -142,7 +142,7 @@ export default function ScanScreen() {
   // ── Camera ready ──
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor="#000" translucent />
+      <StatusBar barStyle="light-content" translucent />
 
       {/*
         The whole screen scrolls, not only the tips beneath it.
