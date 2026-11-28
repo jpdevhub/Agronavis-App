@@ -11,7 +11,7 @@ the bump rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 Each release is built on a branch named after it, and every commit that changes
 something a farmer would notice adds its line here as it happens.
 
-## [1.1.0] — unreleased
+## [1.0.1] — unreleased
 
 ### Added
 
@@ -182,5 +182,5 @@ Builds from before the first public release, kept for the record.
 ---
 
 [unreleased]: https://github.com/jpdevhub/Agronavis-App/compare/v1.0.0...HEAD
-[1.1.0]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.1.0
+[1.0.1]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.0.1
 [1.0.0]: https://github.com/jpdevhub/Agronavis-App/releases/tag/v1.0.0

@@ -6,7 +6,7 @@ except through a reviewed PR with CI green.
 ## The loop
 
 ```bash
-git checkout -b release/v1.1.0   # named for the release, not the feature
+git checkout -b release/v1.0.1   # named for the release, not the feature
 # commit as much as it takes, push freely
 npm run verify                   # typecheck + lint + tests, app and API
 gh pr create --base main         # one PR per release — merging it is the release
@@ -23,8 +23,6 @@ Needs **1 review** + **2 green checks**. No direct pushes to `main`.
 | **patch** — 1.0.0 → 1.0.1 | Only fixes to things that shipped |
 | **minor** — 1.0.0 → 1.1.0 | Farmer can do something new |
 | **major** — 1.0.0 → 2.0.0 | Works differently, drops data, or breaks an old client |
-
-One new thing in a release of fixes still makes it a minor.
 
 An API change an old build can't survive is **major**. Add new shapes beside
 the old ones so installed builds keep working.
