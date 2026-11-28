@@ -3,7 +3,7 @@ import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
@@ -80,6 +80,11 @@ const persister = createAsyncStoragePersister({
 
 function AppShell() {
   const router = useRouter();
+  // Left and right, not top and bottom: in landscape the display cutout and
+  // a side-mounted navigation bar are on the horizontal edges, and every
+  // screen below sits inside this one view. Each already handles its own top
+  // and bottom, which are the edges that exist in portrait.
+  const insets = useSafeAreaInsets();
   const segments = useSegments();
   const url = Linking.useURL();
 
@@ -223,7 +228,7 @@ function AppShell() {
   }, [session, isLoading, segments, router]);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
       {isOffline ? (
         <View style={styles.offline}>
