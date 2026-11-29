@@ -5,7 +5,6 @@ import {
   Image, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { dismissKeyboard } from '@/utils/keyboard';
-import { useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';

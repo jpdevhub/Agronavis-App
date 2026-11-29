@@ -17,7 +17,7 @@ import { fireWatchState } from '@/features/insight/cardState';
  */
 export function FireWatchCard() {
   const router = useRouter();
-  const { report, fires, upwindCount, activeCount, nearestKm, isLoading, live } = useFarmFires();
+  const { report, fires, upwindCount, activeCount, isLoading, live } = useFarmFires();
   // A mapped field, not a farm: smoke blowing over a sign-up pin is not a
   // warning about anyone's crop.
   const hasField = Boolean(useFarmStore((s) => s.activeFieldId));

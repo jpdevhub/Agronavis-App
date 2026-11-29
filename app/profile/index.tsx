@@ -10,10 +10,9 @@ import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '
 import { useAuthStore } from '@/store/useAuthStore';
 import { useFarmer, useUpdateFarmer } from '@/hooks/useFarmer';
 import { farmerApi } from '@/services/endpoints';
-import { isInterfaceReady } from '@/i18n';
+import { isInterfaceReady, setAppLanguage } from '@/i18n';
 import { LANGUAGES } from '@/constants';
 import { Layout } from '@/constants/layout';
-import { setAppLanguage } from '@/i18n';
 import { Loader, NavScrim } from '@/components/ui';
 
 function initialsOf(name: string | undefined, email: string | undefined): string {

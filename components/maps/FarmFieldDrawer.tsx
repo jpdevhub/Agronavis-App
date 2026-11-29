@@ -13,7 +13,6 @@ import '@/features/maps/init';
 import * as Location from 'expo-location';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Env } from '@/constants/env';
 import { MAX_FIELD_ACRES } from '@/constants/field';
 import { describeArea } from '@/features/maps/area';
 import { Colors, Radii, Type } from '@/constants/theme';
@@ -215,6 +214,10 @@ export default function FarmFieldDrawer({
   // Map type toggle — satellite+labels (hybrid) is best for farm drawing
   const [mapViewType, setMapViewType] = useState<'hybrid' | 'roadmap'>('hybrid');
 
+  // Once, on mount. `flyToLocation` is redeclared every render, so listing it
+  // as a dependency would ask for the user's location and re-animate the
+  // camera on every render instead.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { flyToLocation(); }, []);
 
   // ── Helpers ──
