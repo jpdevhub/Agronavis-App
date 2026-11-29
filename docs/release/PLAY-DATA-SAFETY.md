@@ -20,7 +20,7 @@ is Supabase. There is no cleartext endpoint.
 
 **Do you provide a way for users to request that their data is deleted?**
 Yes. Profile → Delete My Account removes the account and everything attached
-to it. `DELETE /farmers/me`, `backend/src/modules/farmers/farmers.controller.ts`.
+to it. `DELETE /farmers/me`, `src/modules/farmers/farmers.controller.ts` in backend-pro.
 
 ---
 
