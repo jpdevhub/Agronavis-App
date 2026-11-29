@@ -9,7 +9,7 @@ import type { LegalSection } from '@/components/legal/LegalDocument';
  * other has to, and the Play Store privacy URL must resolve to the same words
  * a farmer sees in the app.
  */
-export const LEGAL_UPDATED = '21 October 2026';
+export const LEGAL_UPDATED = '29 November 2026';
 
 /**
  * One mailbox answers all of these. Listing addresses that bounce is worse
@@ -252,7 +252,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
           'Camera — to photograph a leaf for a disease reading. The photograph is sent to our server to be identified and stored against your account so you can look back at it.',
           'Photos — only the picture you pick yourself, when you choose one from your gallery instead of taking it. We do not read the rest of your library.',
           'Location — read when you tap the locate button while mapping a field, and when the app works out which district your field sits in. Never read in the background.',
-          'Microphone — only while you hold the microphone button to speak to Sahayak. Speech is turned into text on your phone and the recording is not kept or sent anywhere.',
+          'Microphone — only while you hold the microphone button to speak to Sahayak. The recording goes to your phone’s own speech service to be turned into text: Google’s on Android, Apple’s on iOS, under their terms rather than ours. It does not come to us and we do not keep it.',
           'Notifications — to deliver the alerts you have switched on, such as smoke from stubble fires upwind of your field.',
           'Device storage — to hold a scan or an upload while the app is working with it. Android grants this to the camera and gallery components Agronavis uses. We only ever touch the files you create or choose inside the app.',
         ],
@@ -264,7 +264,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: 'Your conversations stay on your phone',
     blocks: [
       { kind: 'text', text: 'Sahayak runs a language model on your device. What you ask it, and what it answers, is processed on the handset and never sent to us or to anyone else. The farm details it reads to answer usefully are held in a copy on the phone.' },
-      { kind: 'text', text: 'Speech recognition and speech output use your device’s own services, governed by your phone’s settings rather than by us.' },
+      { kind: 'text', text: 'Speaking and listening are the exception, and worth stating plainly: turning your voice into text, and reading an answer aloud, are done by your phone’s own speech services. On most Android phones that means the recording is sent to Google to be transcribed. That part is governed by your phone’s settings and your provider’s terms, not by us — we never receive the audio. If you would rather nothing left the handset, type instead of speaking.' },
     ],
   },
   {
