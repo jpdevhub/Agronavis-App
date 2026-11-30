@@ -165,6 +165,16 @@ function AppShell() {
     const group = segments[0];
     const inAuth = group === '(auth)';
     const inOnboarding = group === '(onboarding)';
+    /**
+     * `/` itself, which is where a cold start begins. It renders a loader and
+     * nothing else, so a farmer left sitting on it sees a blank app — which is
+     * what happened: a signed-in farmer with onboarding behind them matched
+     * none of the branches below, because every one of them asked for
+     * `inAuth`. The redirect on the route was meant to cover it and does not
+     * survive the first frame; backgrounding the app and returning forced the
+     * re-render that rescued it.
+     */
+    const atRoot = group === undefined;
 
     if (!session) {
       routingFor.current = null;
@@ -177,12 +187,13 @@ function AppShell() {
 
     const userId = session.user.id;
 
+    // `inAuth || atRoot` throughout: both are places the farmer cannot stay.
     const land = (landing: Landing): void => {
-      if (landing.twoFactorEnabled && inAuth) {
+      if (landing.twoFactorEnabled && (inAuth || atRoot)) {
         router.replace('/(auth)/two-factor' as never);
       } else if (!landing.onboardingComplete) {
         router.replace('/(onboarding)/language' as never);
-      } else if (inAuth) {
+      } else if (inAuth || atRoot) {
         router.replace('/(tabs)/dashboard');
       }
     };
@@ -195,7 +206,7 @@ function AppShell() {
       const remembered = await readLanding(userId);
       if (remembered) {
         land(remembered);
-      } else if (inAuth) {
+      } else if (inAuth || atRoot) {
         setResolving(true);
       }
 
@@ -219,7 +230,7 @@ function AppShell() {
         // Unreachable, or still booting. Someone with nothing remembered is
         // let through rather than held on a loader; the screens they land on
         // have their own empty and error states.
-        if (!remembered && inAuth) router.replace('/(tabs)/dashboard');
+        if (!remembered && (inAuth || atRoot)) router.replace('/(tabs)/dashboard');
       } finally {
         setResolving(false);
       }
