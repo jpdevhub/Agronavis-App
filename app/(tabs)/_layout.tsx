@@ -18,13 +18,35 @@ export default function TabsLayout() {
     <>
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      /*
+       * `freezeOnBlur`: a tab you are not looking at stops re-rendering.
+       * Nothing set it, so all four stayed live — every query refetch, every
+       * store write and every interval re-rendered the dashboard, the farm
+       * list and the community feed while the farmer was reading one of them.
+       * That work lands on the same JS thread as the tab change, which is
+       * what made the change feel slow.
+       */
+      screenOptions={{ headerShown: false, freezeOnBlur: true }}
     >
       {TABS.map(({ name, title, icon }) => (
         <Tabs.Screen
           key={name}
           name={name}
-          options={{ title, tabBarIconName: icon } as never}
+          options={
+            {
+              title,
+              tabBarIconName: icon,
+              /*
+               * The scanner is the exception and must not freeze. Releasing
+               * the camera depends on a render that happens *after* blur —
+               * the focus effect sets state, the render unmounts CameraView,
+               * and unmounting is what unbinds the hardware. Freeze that
+               * render and the preview stays bound with the indicator lit on
+               * whatever screen the farmer moved to.
+               */
+              freezeOnBlur: name !== 'scan',
+            } as never
+          }
         />
       ))}
     </Tabs>
