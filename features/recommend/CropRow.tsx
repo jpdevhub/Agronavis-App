@@ -65,7 +65,7 @@ export const CropRow = memo(function CropRow({
       </View>
 
       <View style={styles.money}>
-        <Text style={styles.amount}>
+        <Text style={styles.amount} numberOfLines={1}>
           {crop.estimatedProfit === null ? '—' : rupees(crop.estimatedProfit)}
         </Text>
         <Text style={styles.per}>{crop.estimatedProfit === null ? 'no price' : 'est. profit'}</Text>
@@ -101,7 +101,10 @@ const styles = StyleSheet.create({
   },
   fill: { height: '100%', borderRadius: Shape.full },
   sub: { ...Type.bodySmall, color: Colors.onSurfaceVariant },
-  money: { alignItems: 'flex-end' },
+  // `flexShrink: 0`, because the body beside it is `flex: 1` and takes what it
+  // can. Without this the column gave way and the figure was clipped mid-word
+  // — ₹18k rendered as "₹18", which reads as eighteen rupees.
+  money: { alignItems: 'flex-end', flexShrink: 0 },
   amount: { ...TypeEmphasized.titleSmall, color: Colors.onSurface },
   per: { ...Type.labelSmall, color: Colors.onSurfaceVariant },
 });

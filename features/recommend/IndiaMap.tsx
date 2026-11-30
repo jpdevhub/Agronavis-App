@@ -90,6 +90,19 @@ export function IndiaMap({
                 }
                 stroke={isSelected ? Colors.primary : Colors.outlineVariant}
                 strokeWidth={isSelected ? 1.6 : 0.6}
+                /*
+                 * `onPressIn` as well as `onPress`. The map sits inside a
+                 * scroll view, and on Android the scroll responder can claim
+                 * a touch before react-native-svg has hit-tested it, so a tap
+                 * on a state did nothing. Press-in fires on touch-down,
+                 * before that negotiation, which is also how a map should
+                 * feel — the state lights up under the finger.
+                 *
+                 * Both are set rather than one: selecting the same state
+                 * twice is idempotent, and keeping `onPress` means the
+                 * accessibility activation still works.
+                 */
+                onPressIn={() => onSelect(name)}
                 onPress={() => onSelect(name)}
                 // Every state is tappable, including the ones with no field.
                 accessible
