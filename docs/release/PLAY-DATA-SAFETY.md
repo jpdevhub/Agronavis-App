@@ -20,7 +20,7 @@ is Supabase. There is no cleartext endpoint.
 
 **Do you provide a way for users to request that their data is deleted?**
 Yes. Profile → Delete My Account removes the account and everything attached
-to it. `DELETE /farmers/me`, `backend/src/modules/farmers/farmers.controller.ts`.
+to it. `DELETE /farmers/me`, `src/modules/farmers/farmers.controller.ts` in backend-pro.
 
 ---
 
@@ -70,10 +70,23 @@ visible to other farmers, because that is what the feature is.
 
 ### Audio
 
-**Not collected.** The microphone is used for speech input to Sahayak, and the
-speech is turned into text on the handset by the system recogniser. No
-recording is stored or transmitted. Declare the permission, declare no audio
-data collection.
+| Data | Collected | Required | Why |
+|---|---|---|---|
+| Voice or sound recordings | No | Optional | Speaking to Sahayak instead of typing |
+
+Declare **not collected by us**, and say where it does go. The app holds
+`RECORD_AUDIO` for the microphone button in Sahayak. The recording is handed
+to the platform's speech service — `expo-speech-recognition`, which is
+Android's `SpeechRecognizer` and iOS's `SFSpeechRecognizer` — and comes back as
+text. `requiresOnDeviceRecognition` is not set, so on most Android handsets
+that service transcribes in the cloud: the audio reaches Google, under the
+user's own Google terms. It never reaches an Agronavis server and is never
+stored.
+
+This is third-party processing the farmer should be told about, so the privacy
+policy says it in those words under "Permissions this app asks for". If the
+form offers a third-party disclosure field, name the platform speech service
+there.
 
 ### Messages
 

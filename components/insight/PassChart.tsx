@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NdviReading } from '@agronavis/shared-types';
-import { Colors, Shape, Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 
 /**
  * Every clear pass this season, as bars.

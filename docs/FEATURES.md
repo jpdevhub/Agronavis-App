@@ -152,6 +152,11 @@ It runs on the handset rather than on a server. That means it answers in a
 field with one bar of signal, it costs nothing per question, and what you ask
 about your own land is never sent anywhere.
 
+Speaking is the exception: turning your voice into text uses the phone's own
+speech service, which on most Android handsets transcribes in the cloud. The
+question still never reaches us, but the audio does reach Google. Typing keeps
+everything on the handset.
+
 Everything it knows up front comes from what the app has already stored, never
 from a fresh request — which is why it opens instantly instead of showing a
 blank screen while five things load.

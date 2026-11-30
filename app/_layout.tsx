@@ -12,7 +12,7 @@ import { setAppLanguage } from '@/i18n';
 import { useFarmer } from '@/hooks/useFarmer';
 import { Colors, Spacing, Type } from '@/constants/theme';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
-import { LoadingScreen } from '@/components/ui';
+import { LoadingScreen, ScreenError } from '@/components/ui';
 import { readLanding, writeLanding, type Landing } from '@/features/auth/landingCache';
 import { ConnectivityProvider, NetworkBanner } from '@/shared/network';
 import { useAppFonts } from '@/features/typography/useAppFonts';
@@ -26,7 +26,6 @@ import { useFarmStore } from '@/store/useFarmStore';
 import '@/features/maps/init';
 import { warmApi } from '@/services/warmup';
 import { setTwoFactorHandler } from '@/services/api';
-import { ScreenError } from '@/components/ui';
 import { supabase } from '@/utils/supabase';
 
 /** A week. Long enough that an app opened yesterday still has yesterday's data. */

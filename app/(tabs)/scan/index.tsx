@@ -77,13 +77,15 @@ export default function ScanScreen() {
     }
   }, [cameraLive]);
 
-  // Request permission on mount if not yet decided
+  // Request permission on mount if not yet decided. `requestPermission` is in
+  // the deps because expo-modules-core memoises it on a stable native method,
+  // so listing it does not make this run again.
   useFocusEffect(
     useCallback(() => {
       if (permission && !permission.granted && permission.canAskAgain) {
         requestPermission();
       }
-    }, [permission])
+    }, [permission, requestPermission])
   );
 
   // ── Capture ──

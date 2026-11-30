@@ -9,15 +9,17 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { LegalSection } from '../components/legal/LegalDocument';
+import type { LegalSection } from '../components/legal/LegalDocument.tsx';
 import {
   LEGAL_CONTACT,
   LEGAL_UPDATED,
   PRIVACY_SECTIONS,
   TERMS_SECTIONS,
-} from '../features/legal/documents';
+} from '../features/legal/documents.ts';
 
-const ROOT = path.join(__dirname, '..');
+// `import.meta.dirname`, not `__dirname`: this runs as an ES module under
+// `node`, where the CommonJS globals do not exist. Node 20.11+.
+const ROOT = path.join(import.meta.dirname, '..');
 
 function render(title: string, intro: string, sections: LegalSection[]): string {
   const out: string[] = [

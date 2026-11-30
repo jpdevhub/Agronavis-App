@@ -32,7 +32,7 @@
     "clean": "rimraf dist .expo \"**/*.tsbuildinfo\" coverage",
     "clean:deps": "rimraf node_modules \"packages/*/node_modules\"",
     "reinstall": "npm run clean:deps && npm install",
-    "legal": "tsx scripts/legal-docs.ts"
+    "legal": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/legal-docs.mts"
   },
   "dependencies": {
     "@agronavis/shared-types": "*",

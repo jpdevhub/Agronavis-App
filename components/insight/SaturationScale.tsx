@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Colors, Shape, Spacing } from '@/constants/theme';
+import { Colors, Shape } from '@/constants/theme';
 
 /**
  * Where a soil-water reading sits between bone dry and saturated.

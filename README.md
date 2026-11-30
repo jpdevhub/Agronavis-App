@@ -10,7 +10,7 @@ Soil, weather, crops, disease and the day's market price — for one mapped fiel
 with an assistant that answers in the farmer's own language.
 
 [![Get it on Google Play](https://img.shields.io/badge/Google%20Play-com.agronavis.app-0E3D1F?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.agronavis.app)
-[![Version](https://img.shields.io/badge/version-1.0.0-90D684)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.1-90D684)](CHANGELOG.md)
 
 **Live on Google Play** · Android · [agronavis.in](https://agronavis.in)
 
@@ -55,7 +55,7 @@ hold many fields, and plots hundreds of kilometres apart read differently.
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | **Soil**    | Nitrogen, phosphorus, potassium and nine more nutrients, from the government's own laboratory testing of their district.      |
 | **Weather** | Live conditions over the field, and the one answer that matters — how much water the crop is losing, and whether to irrigate. |
-| **Crops**   | A season laid out as dated tasks, chosen from the crops the national scheme actually lists for their state.                   |
+| **Crops**   | Every crop ranked for this field and this month, then a season laid out as dated tasks once one is chosen.                     |
 | **Scanner** | Photograph an affected leaf; an answer in about a second, with the next two most likely conditions beside it.                 |
 | **Market**  | A representative price for their state with its range, and the mandis that reported it.                                       |
 | **Sahayak** | An assistant that already knows their fields, soil and weather. They can speak to it, and it speaks back.                     |
@@ -70,11 +70,12 @@ Map one field, and the app reads what is above and below it.
 | --- | --- |
 | **Soil** | Twelve nutrients for your district, from the Government of India's Soil Health Card, with the number of samples behind each so you can judge it |
 | **Water** | How much the soil holds, measured by satellite rather than worked out from rainfall, beside the irrigation the water balance calls for |
+| **What to plant** | Every crop ranked for the field you mapped, on its soil, its weather and today's mandi price — with what counts against each one beside it |
 | **Crop health** | Sentinel-2 vigour at 10 m, measured every clear pass, leading with the change since last time |
 | **Disease** | A reading from a photograph of a leaf, with a confidence figure and the honesty to say when it does not know |
 | **Smoke** | Stubble fires within 150 km, and whether the wind is bringing their smoke to you |
 | **Prices** | Mandi rates from Agmarknet for the commodities you grow |
-| **Sahayak** | A farming assistant that runs on the phone — your questions never leave it, and it quotes real mandi rates rather than inventing one |
+| **Sahayak** | A farming assistant that runs on the phone — what you type never leaves it, and it quotes real mandi rates rather than inventing one |
 | **Neighbours** | A feed of farmers near you, with reporting and a block that works both ways |
 | **Alerts** | Only the kinds you asked for, and muting one still records it |
 
