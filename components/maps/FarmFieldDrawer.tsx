@@ -15,7 +15,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_FIELD_ACRES } from '@/constants/field';
 import { describeArea } from '@/features/maps/area';
-import { Colors, Radii, Type } from '@/constants/theme';
+import { Colors, Radii, Spacing, Type } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { useOnboardingStore } from '@/store/useOnboardingStore';
 import { useCreateField } from '@/hooks/useFarmFields';
@@ -417,7 +417,15 @@ export default function FarmFieldDrawer({
     );
   }
 
-  const sheetPadBottom = (tabBarHeight || insets.bottom) + 24;
+  /**
+   * Room under the sheet for the bar or the home indicator — except when the
+   * keyboard is up, which covers both. Keeping the full pad then left the
+   * sheet capped at 45% of the screen with around 110px of it spent on empty
+   * space below the fold, which clipped "Save & Continue" down to a green
+   * sliver with white underneath it.
+   */
+  const sheetPadBottom =
+    keyboardInset > 0 ? Spacing.md : (tabBarHeight || insets.bottom) + 24;
   const aboveSheet = sheetHeight + 16;
 
   return (
@@ -547,7 +555,15 @@ export default function FarmFieldDrawer({
       {/* Anchored to the sheet, so sliding it away gives these the room too
           instead of leaving them hovering over an empty strip. */}
       <Animated.View
-        style={[styles.controls, { bottom: aboveSheet, transform: [{ translateY: slide }] }]}
+        style={[
+          styles.controls,
+          { bottom: aboveSheet + keyboardInset, transform: [{ translateY: slide }] },
+          keyboardInset > 0 && styles.hidden,
+        ]}
+        // Nothing to undo or clear while a name is being typed, and these are
+        // anchored to the screen rather than to the lifted sheet, so with the
+        // keyboard up they sat on top of it.
+        pointerEvents={keyboardInset > 0 ? 'none' : 'auto'}
       >
         <View style={styles.pinRow}>
           {[0, 1, 2, 3].map(i => (
@@ -568,7 +584,12 @@ export default function FarmFieldDrawer({
 
       {/* ── My Location FAB ── */}
       <Animated.View
-        style={[styles.locFab, { bottom: aboveSheet + 52, transform: [{ translateY: slide }] }]}
+        style={[
+          styles.locFab,
+          { bottom: aboveSheet + 52 + keyboardInset, transform: [{ translateY: slide }] },
+          keyboardInset > 0 && styles.hidden,
+        ]}
+        pointerEvents={keyboardInset > 0 ? 'none' : 'auto'}
       >
         <TouchableOpacity onPress={flyToLocation} style={styles.locFabTap}>
           {locating
@@ -735,6 +756,7 @@ const styles = StyleSheet.create({
   },
 
   // Location FAB
+  hidden: { opacity: 0 },
   locFabTap: {
     width: '100%', height: '100%',
     alignItems: 'center', justifyContent: 'center',
