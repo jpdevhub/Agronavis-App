@@ -2,7 +2,7 @@
  * Satellite map for tracing a 4-point field boundary. Shared by onboarding
  * step 2 and Farm › Add Field; `mode` only changes the copy and the skip link.
  */
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   Platform, KeyboardAvoidingView, Animated, PanResponder, ScrollView, Keyboard,
@@ -15,6 +15,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_FIELD_ACRES } from '@/constants/field';
 import { describeArea } from '@/features/maps/area';
+import { searchPlaces, type Place } from '@/features/maps/geocode';
 import { Colors, Radii, Spacing, Type } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { useOnboardingStore } from '@/store/useOnboardingStore';
@@ -51,6 +52,15 @@ const ZOOM_FIELD = 19;
  */
 const ZOOM_MAX = 22;
 const ZOOM_COUNTRY = 4;
+/**
+ * Where a search lands: the village, not the plot. Close enough to recognise
+ * the ground, wide enough to find the field within it — dropping straight to
+ * ZOOM_FIELD leaves a farmer staring at four roofs with no idea which way to
+ * look.
+ */
+const ZOOM_SEARCH = 15;
+/** Field height plus the gap above and below it. */
+const SEARCH_BAR_SPACE = 56;
 
 type LatLng = { latitude: number; longitude: number };
 
@@ -400,6 +410,56 @@ export default function FarmFieldDrawer({
 
   // ── Derived state ──
 
+  /**
+   * Searching for a place to map.
+   *
+   * GPS is right when the farmer is standing on the plot and useless when
+   * they are not — and panning across the country at the zoom a boundary
+   * needs is not something anyone will do.
+   */
+  const [query, setQuery] = useState('');
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    const text = query.trim();
+    if (text.length < 3) {
+      setPlaces([]);
+      setSearching(false);
+      return;
+    }
+
+    // Debounced, and the previous request is abandoned rather than left to
+    // land after a newer one and overwrite it with older results.
+    const controller = new AbortController();
+    setSearching(true);
+    const timer = setTimeout(async () => {
+      const found = await searchPlaces(text, controller.signal);
+      if (!controller.signal.aborted) {
+        setPlaces(found);
+        setSearching(false);
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  const goToPlace = useCallback((place: Place) => {
+    setQuery('');
+    setPlaces([]);
+    Keyboard.dismiss();
+    cameraRef.current?.setCamera({
+      centerCoordinate: [place.longitude, place.latitude],
+      // The village, not the plot: close enough to recognise the ground,
+      // wide enough to find the field within it.
+      zoomLevel: ZOOM_SEARCH,
+      animationDuration: 900,
+    });
+  }, []);
+
   const polygonReady    = pins.length === 4;
   const estimatedAcres  = computeAcres(pins);
   const isOnboarding    = mode === 'onboarding';
@@ -435,7 +495,7 @@ export default function FarmFieldDrawer({
    *
    * The header is the top inset, 12 above and 12 below a 36pt button.
    */
-  const mapChromeTop = insets.top + 68;
+  const mapChromeTop = insets.top + 68 + SEARCH_BAR_SPACE;
 
   const sheetPadBottom =
     keyboardInset > 0 ? Spacing.md : (tabBarHeight || insets.bottom) + 24;
@@ -446,6 +506,60 @@ export default function FarmFieldDrawer({
        KeyboardAvoidingView shrink the container as well moved the sheet twice
        and left it stranded above the map. */
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+
+      {/* ── Find a place ── */}
+      {/* Below the header and above everything else on the map, because the
+          results list has to cover the map while it is open. */}
+      <View style={[styles.searchLayer, { top: insets.top + 68 }]} pointerEvents="box-none">
+        <View style={styles.searchBar}>
+          <MaterialIcons name="search" size={20} color={Colors.onSurfaceVariant} />
+          <TextInput
+            style={styles.searchInput}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search a village or district"
+            placeholderTextColor={Colors.onSurfaceVariant}
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          {searching ? <Loader size={18} /> : null}
+          {query.length > 0 && !searching ? (
+            <TouchableOpacity
+              onPress={() => setQuery('')}
+              accessibilityLabel="Clear the search"
+              hitSlop={8}
+            >
+              <MaterialIcons name="close" size={18} color={Colors.onSurfaceVariant} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {places.length > 0 ? (
+          <View style={styles.results}>
+            {places.map((place) => (
+              <TouchableOpacity
+                key={`${place.longitude},${place.latitude}`}
+                style={styles.result}
+                onPress={() => goToPlace(place)}
+              >
+                <MaterialIcons name="place" size={18} color={Colors.primary} />
+                <View style={styles.resultText}>
+                  <Text style={styles.resultName} numberOfLines={1}>{place.name}</Text>
+                  <Text style={styles.resultWhere} numberOfLines={1}>{place.label}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
+
+        {/* Said once the search has actually run, never while it is still
+            typing — "nothing found" under a half-typed word is a lie. */}
+        {query.trim().length >= 3 && !searching && places.length === 0 ? (
+          <View style={styles.results}>
+            <Text style={styles.noResult}>No place by that name in India.</Text>
+          </View>
+        ) : null}
+      </View>
 
       {/* ── Top header ── */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
@@ -701,6 +815,39 @@ export default function FarmFieldDrawer({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000', width: '100%', height: '100%' },
   map:  { flex: 1, width: '100%', height: '100%' },
+
+  // Find a place
+  searchLayer: {
+    position: 'absolute', left: 12, right: 12,
+    // Above the header's 20 and the controls' 20: an open results list has to
+    // cover the map, and the map is where the taps would otherwise land.
+    zIndex: 30,
+  },
+  searchBar: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+    height: 48, paddingHorizontal: Spacing.lg,
+    borderRadius: Radii.full, backgroundColor: Colors.surface,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18, shadowRadius: 6, elevation: 4,
+  },
+  searchInput: { flex: 1, ...Type.bodyLarge, color: Colors.onSurface, padding: 0 },
+  results: {
+    marginTop: Spacing.sm, borderRadius: Radii.lg, overflow: 'hidden',
+    backgroundColor: Colors.surface,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18, shadowRadius: 6, elevation: 4,
+  },
+  result: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
+  },
+  resultText: { flex: 1, minWidth: 0 },
+  resultName: { ...Type.bodyLarge, color: Colors.onSurface },
+  resultWhere: { ...Type.bodySmall, color: Colors.onSurfaceVariant },
+  noResult: {
+    ...Type.bodyMedium, color: Colors.onSurfaceVariant,
+    paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
+  },
 
   // Header
   header: {

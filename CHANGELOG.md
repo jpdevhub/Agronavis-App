@@ -19,6 +19,11 @@ something a farmer would notice adds its line here as it happens.
   month, on soil, weather and today's mandi price — with what counts against
   each one written beside it. Nothing is removed from the list: the field is
   the farmer's and the ranking is an argument, not a gate.
+- **Search for a place when mapping a field.** Type a village or district and
+  the map flies there. Until now the map centred on GPS, which is right when
+  you are standing on the plot and no help when you are not — and panning
+  across the country at the zoom a boundary needs is not something anyone
+  would do.
 - **The app turns sideways.** Every screen works in landscape, on a tablet and
   on an unfolded foldable, with the reading column held to a width the eye can
   follow rather than stretched across the whole screen.
