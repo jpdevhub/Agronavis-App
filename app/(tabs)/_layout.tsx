@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
+import { Motion } from '@/constants/theme';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
 import { SahayakGateway } from '@/features/sahayak';
 
@@ -26,7 +27,26 @@ export default function TabsLayout() {
        * That work lands on the same JS thread as the tab change, which is
        * what made the change feel slow.
        */
-      screenOptions={{ headerShown: false, freezeOnBlur: true }}
+      screenOptions={{
+        headerShown: false,
+        freezeOnBlur: true,
+        /*
+         * Bottom tabs default to `animation: 'none'` — the old screen is
+         * replaced by the new one in a single frame, with nothing in between.
+         * That is the blink: not a slow transition, no transition at all.
+         *
+         * `shift` carries the outgoing screen out and the incoming one in,
+         * so the change has a direction. The spring is the app's own fast
+         * spatial token rather than a duration, which is what keeps it quick
+         * without ending abruptly.
+         *
+         * This works with `freezeOnBlur` rather than against it: a screen is
+         * marked transitioning while it animates and only frozen once it has
+         * settled, so nothing freezes mid-slide.
+         */
+        animation: 'shift',
+        transitionSpec: { animation: 'spring', config: Motion.spatialFast },
+      }}
     >
       {TABS.map(({ name, title, icon }) => (
         <Tabs.Screen
