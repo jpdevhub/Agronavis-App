@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
 
   searchWrap: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
-    marginHorizontal: Spacing.xl, marginBottom: Spacing.sm,
+    marginHorizontal: Spacing.xl, marginBottom: Spacing.sm, marginTop: Spacing.xs,
     paddingHorizontal: Spacing.lg, minHeight: 48,
     borderRadius: Shape.full, backgroundColor: Colors.surfaceContainerHigh,
   },
