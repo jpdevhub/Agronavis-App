@@ -424,6 +424,19 @@ export default function FarmFieldDrawer({
    * space below the fold, which clipped "Save & Continue" down to a green
    * sliver with white underneath it.
    */
+  /**
+   * Below the header, not under it.
+   *
+   * Mapbox's terms want the wordmark and the attribution notice visible on the
+   * map. They were moved off the bottom-left corner because that is where a
+   * farmer taps to place a vertex — but `top: 8` put them beneath the header,
+   * which is absolutely positioned at the top of the screen with a dark
+   * background. Present in the tree, invisible on the phone.
+   *
+   * The header is the top inset, 12 above and 12 below a 36pt button.
+   */
+  const mapChromeTop = insets.top + 68;
+
   const sheetPadBottom =
     keyboardInset > 0 ? Spacing.md : (tabBarHeight || insets.bottom) + 24;
   const aboveSheet = sheetHeight + 16;
@@ -472,15 +485,15 @@ export default function FarmFieldDrawer({
         // A scale bar is how someone judges whether the shape they have drawn
         // is the size of their plot. Essential when the plot is metres across.
         scaleBarEnabled
-        scaleBarPosition={{ bottom: 8, left: 8 }}
+        scaleBarPosition={{ top: mapChromeTop + 30, left: 8 }}
         // Mapbox's terms require the wordmark and the attribution notice to be
         // visible on the map itself, not relegated to an about screen. They sat
         // bottom-left, over the corner someone taps to place a field vertex, so
         // they move to the top edge where nothing is drawn instead of off.
         logoEnabled
-        logoPosition={{ top: 8, left: 8 }}
+        logoPosition={{ top: mapChromeTop, left: 8 }}
         attributionEnabled
-        attributionPosition={{ top: 8, right: 8 }}
+        attributionPosition={{ top: mapChromeTop, right: 8 }}
       >
         {/* Where the farmer is standing, which is the reference point for
             every corner they are about to tap. */}
