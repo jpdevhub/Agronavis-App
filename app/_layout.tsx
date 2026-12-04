@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { StatusBar, StyleSheet, Text, View } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
+import { JsStack } from '@/features/navigation/JsStack';
+import { Transition } from '@/features/navigation/transitions';
 import * as Linking from 'expo-linking';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -268,34 +270,41 @@ function AppShell() {
 
       <RouteGuard onResolving={setResolving} />
 
-      <Stack
+      <JsStack
         screenOptions={{
           headerShown: false,
-          animation: 'fade',
           /*
-           * Not frozen, for the reason set out in the tabs layout: a frozen
-           * screen defers its updates and flushes them on return, which the
-           * dashboard shows as a blink. Coming back from alerts was the clearest
-           * case. The cards it carries are memoised instead, so staying live
-           * costs little.
+           * Swipe from the left edge to go back. The native stack gives this
+           * on iOS only; here it is both, and it is driven by the same
+           * interpolator as the button, so a half-finished swipe lands where
+           * the finger left it rather than snapping.
            */
+          gestureEnabled: true,
+          gestureDirection: 'horizontal',
+          /*
+           * Not frozen: a frozen screen defers its updates and flushes them on
+           * return, which the dashboard shows as a blink. The cards it carries
+           * are memoised instead, so staying live costs little.
+           */
+          detachPreviousScreen: false,
+          ...Transition.fromRight,
         }}
       >
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(onboarding)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="crops/index" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="profile/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/edit" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/security" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/blocked" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="alerts/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="fires/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="root-zone/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="crop-health/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="search" options={{ animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="schemes/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="schemes/[id]" options={{ animation: 'slide_from_right' }} />
+        <JsStack.Screen name="(auth)" />
+        <JsStack.Screen name="(onboarding)" />
+        <JsStack.Screen name="(tabs)" />
+        <JsStack.Screen name="crops/index" options={Transition.fromBottom} />
+        <JsStack.Screen name="profile/index" options={Transition.fromTop} />
+        <JsStack.Screen name="profile/edit" options={Transition.fromRight} />
+        <JsStack.Screen name="profile/security" options={Transition.fromRight} />
+        <JsStack.Screen name="profile/blocked" options={Transition.fromRight} />
+        <JsStack.Screen name="alerts/index" options={Transition.fromTop} />
+        <JsStack.Screen name="fires/index" options={Transition.fromRight} />
+        <JsStack.Screen name="root-zone/index" options={Transition.fromRight} />
+        <JsStack.Screen name="crop-health/index" options={Transition.fromRight} />
+        <JsStack.Screen name="search" options={Transition.fromBottom} />
+        <JsStack.Screen name="schemes/index" options={Transition.fromRight} />
+        <JsStack.Screen name="schemes/[id]" options={Transition.fromRight} />
         {/*
           Sahayak was the only full-screen route missing from this list.
           Expo Router still routed to it, but inside a Stack whose children
@@ -304,14 +313,14 @@ function AppShell() {
           blank and only appeared after switching to another app and back,
           because returning forced the layout it had never been given.
         */}
-        <Stack.Screen name="sahayak" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="weather-report" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="soil-report" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="fertiliser" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="legal/terms" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="legal/privacy" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="legal/security" options={{ animation: 'slide_from_bottom' }} />
-      </Stack>
+        <JsStack.Screen name="sahayak" options={Transition.fromRight} />
+        <JsStack.Screen name="weather-report" options={Transition.fromRight} />
+        <JsStack.Screen name="soil-report" options={Transition.fromRight} />
+        <JsStack.Screen name="fertiliser" options={Transition.fromRight} />
+        <JsStack.Screen name="legal/terms" options={Transition.fromBottom} />
+        <JsStack.Screen name="legal/privacy" options={Transition.fromBottom} />
+        <JsStack.Screen name="legal/security" options={Transition.fromBottom} />
+      </JsStack>
 
       {/*
         Drawn OVER the navigator, never instead of it. Returning early here

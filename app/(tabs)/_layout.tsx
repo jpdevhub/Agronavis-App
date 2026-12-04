@@ -39,7 +39,17 @@ export default function TabsLayout() {
          * instead of stopping dead.
          */
         animation: 'shift',
-        transitionSpec: { animation: 'spring', config: Motion.spatialDefault },
+        /*
+         * `spatialSlow`, the slowest of the three spatial tokens. 900 arrives
+         * and stops; 500 is quick and correct; 260 is the one you actually
+         * watch — the screen travels far enough, and takes long enough, that
+         * the eye follows it instead of catching up afterwards.
+         *
+         * A spring rather than a duration on purpose: the ease-out is in the
+         * physics, so it decelerates into place rather than running a curve
+         * and halting at the end of it.
+         */
+        transitionSpec: { animation: 'spring', config: Motion.spatialSlow },
         /*
          * Not frozen, and this one was learned the hard way.
          *
