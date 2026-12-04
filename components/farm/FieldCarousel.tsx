@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, memo } from 'react';
 import {
   Dimensions,
   FlatList,
@@ -31,7 +31,7 @@ import { describeArea } from '@/features/maps/area';
 const PEEK = 30;
 const GAP = Spacing.md;
 
-export function FieldCarousel({
+function FieldCarouselInner({
   fields,
   activeFieldId,
   onSelect,
@@ -274,3 +274,11 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.outlineVariant },
   dotActive: { width: 22, backgroundColor: Colors.primary },
 });
+
+/*
+ * Memoised because the dashboard above it re-renders often and this does not
+ * depend on anything it passes down — it has its own queries. Without this,
+ * every dashboard render re-ran this subtree's hooks and rebuilt its tree for
+ * no change at all.
+ */
+export const FieldCarousel = memo(FieldCarouselInner);

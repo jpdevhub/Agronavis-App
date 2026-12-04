@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -22,7 +23,7 @@ function band(v: number): { label: string; ground: string; ink: string } {
   return { label: 'Dry', ground: Colors.errorContainer, ink: Colors.onErrorContainer };
 }
 
-export function RootZoneCard() {
+function RootZoneCardInner() {
   const router = useRouter();
   const farmId = useFarmStore((s) => s.activeFarmId);
   const fieldId = useFarmStore((s) => s.activeFieldId);
@@ -191,3 +192,11 @@ const styles = StyleSheet.create({
   detail: { ...Type.bodyMedium, color: Colors.onSurfaceVariant },
   source: { ...Type.bodySmall, color: Colors.outline },
 });
+
+/*
+ * Memoised because the dashboard above it re-renders often and this does not
+ * depend on anything it passes down — it has its own queries. Without this,
+ * every dashboard render re-ran this subtree's hooks and rebuilt its tree for
+ * no change at all.
+ */
+export const RootZoneCard = memo(RootZoneCardInner);

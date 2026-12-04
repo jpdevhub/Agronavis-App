@@ -272,16 +272,12 @@ function AppShell() {
           headerShown: false,
           animation: 'fade',
           /*
-           * Freeze whatever is underneath the top screen. Opening Profile used
-           * to leave the dashboard live behind it — every query refetch, every
-           * interval, every store write still re-rendering a screen nobody can
-           * see, on the same thread that has to draw the slide.
-           *
-           * Safe only because the scanner releases its camera imperatively on
-           * blur now. While the release depended on a render, freezing the
-           * screen would have been the thing that skipped it.
+           * Not frozen, for the reason set out in the tabs layout: a frozen
+           * screen defers its updates and flushes them on return, which the
+           * dashboard shows as a blink. Coming back from alerts was the clearest
+           * case. The cards it carries are memoised instead, so staying live
+           * costs little.
            */
-          freezeOnBlur: true,
         }}
       >
         <Stack.Screen name="(auth)" />

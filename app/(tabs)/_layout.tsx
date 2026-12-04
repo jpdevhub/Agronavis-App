@@ -29,7 +29,23 @@ export default function TabsLayout() {
        */
       screenOptions={{
         headerShown: false,
-        freezeOnBlur: true,
+        /*
+         * Not frozen.
+         *
+         * Freezing a blurred tab stops it re-rendering, which sounded right
+         * and measured wrong: a frozen screen defers its updates and flushes
+         * every one of them when it comes back. On a light screen that is
+         * free; on the dashboard, with its own queries plus three cards each
+         * carrying more, the flush lands as a blink on return.
+         *
+         * The tell was the scanner — the one tab excluded from freezing, to
+         * protect the camera, and the one that was smooth. Community, light
+         * and frozen, was fine. The dashboard and the farm list were not.
+         *
+         * Keeping them live costs background renders instead, and those are
+         * now cheap: the three heavy cards are memoised, so a re-render of a
+         * tab nobody is looking at does not reach into their subtrees.
+         */
         /*
          * Bottom tabs default to `animation: 'none'` — the old screen is
          * replaced by the new one in a single frame, with nothing in between.
@@ -56,19 +72,7 @@ export default function TabsLayout() {
           key={name}
           name={name}
           options={
-            {
-              title,
-              tabBarIconName: icon,
-              /*
-               * The scanner is the exception and must not freeze. Releasing
-               * the camera depends on a render that happens *after* blur —
-               * the focus effect sets state, the render unmounts CameraView,
-               * and unmounting is what unbinds the hardware. Freeze that
-               * render and the preview stays bound with the indicator lit on
-               * whatever screen the farmer moved to.
-               */
-              freezeOnBlur: name !== 'scan',
-            } as never
+            { title, tabBarIconName: icon } as never
           }
         />
       ))}
