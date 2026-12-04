@@ -19,6 +19,12 @@ something a farmer would notice adds its line here as it happens.
   month, on soil, weather and today's mandi price — with what counts against
   each one written beside it. Nothing is removed from the list: the field is
   the farmer's and the ranking is an argument, not a gate.
+- **What fertiliser to buy, for the crop already in the ground.** How many
+  bags of urea, DAP and potash this field needs, with the arithmetic shown:
+  what the scheme asks for, what your district's soil already holds, and what
+  each bag actually contains. The figures existed but were only ever visible
+  while choosing a crop — and "how much urea" is a question that arrives weeks
+  after that decision.
 - **Search for a place when mapping a field.** Type a village or district and
   the map flies there. Until now the map centred on GPS, which is right when
   you are standing on the plot and no help when you are not — and panning

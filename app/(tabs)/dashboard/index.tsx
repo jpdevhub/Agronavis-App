@@ -20,6 +20,7 @@ import { useFarmer } from '@/hooks/useFarmer';
 import { useFarmFields } from '@/hooks/useFarmFields';
 import { useTimelineTasks } from '@/hooks/useTimelineTasks';
 import { useWeather } from '@/hooks/useWeather';
+import { useFertiliserPlan } from '@/hooks/useFertiliserPlan';
 import { useSoilHealth } from '@/hooks/useSoilHealth';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useFarmStore } from '@/store/useFarmStore';
@@ -217,6 +218,7 @@ export default function DashboardScreen() {
   const { data: tasks, isLoading: tasksLoading, completeTask, refetch: refetchTasks } = useTimelineTasks();
   const { levels, isLoading: soilLoading, isRegional, hasNoCoverage } = useSoilHealth();
   const { current: weather, isLoading: weatherLoading, refetch: refetchWeather } = useWeather(activeFarmId, activeFieldId);
+  const { data: fertiliser } = useFertiliserPlan(activeFieldId);
   const { unread, refetch: refetchAlerts } = useNotifications();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -425,6 +427,36 @@ export default function DashboardScreen() {
               </View>
             )}
 
+            {/* What to buy, for the crop already in the ground. The plan was
+                only ever reachable while choosing a crop, and "how much urea"
+                is a question that arrives weeks after that decision. */}
+            {fertiliser ? (
+              <TouchableOpacity
+                style={styles.fertCard}
+                onPress={() => router.push('/fertiliser' as any)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={`What to buy for ${fertiliser.crop.name}`}
+              >
+                <View style={styles.fertIcon}>
+                  <MaterialIcons name="science" size={20} color={Colors.onPrimaryContainer} />
+                </View>
+                <View style={styles.fertText}>
+                  <Text style={styles.fertTitle} numberOfLines={1}>
+                    Fertiliser for {fertiliser.crop.name}
+                  </Text>
+                  <Text style={styles.fertSub} numberOfLines={1}>
+                    {fertiliser.plan.products.length > 0
+                      ? fertiliser.plan.products
+                          .map((p) => `${p.bags} bag${p.bags === 1 ? '' : 's'} ${p.name}`)
+                          .join(' · ')
+                      : 'Worked out for this field'}
+                  </Text>
+                </View>
+                <MaterialIcons name="arrow-forward" size={18} color={Colors.primary} />
+              </TouchableOpacity>
+            ) : null}
+
             <Text style={styles.sectionTitle}>UPCOMING TASKS</Text>
 
             {tasksLoading ? (
@@ -613,6 +645,19 @@ const styles = StyleSheet.create({
   },
 
   // No tasks
+  fertCard: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    backgroundColor: Colors.surfaceContainerLowest,
+    borderRadius: Radii.xxl, padding: Spacing.lg, marginBottom: Spacing.md,
+  },
+  fertIcon: {
+    width: 38, height: 38, borderRadius: 19,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: Colors.primaryContainer,
+  },
+  fertText: { flex: 1, minWidth: 0 },
+  fertTitle: { ...TypeEmphasized.titleSmall, color: Colors.onSurface },
+  fertSub: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: 1 },
   addCropBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     height: 48, paddingHorizontal: 22, marginTop: 6,

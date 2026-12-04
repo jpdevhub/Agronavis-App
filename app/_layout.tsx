@@ -291,6 +291,7 @@ function AppShell() {
         <Stack.Screen name="sahayak" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="weather-report" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="soil-report" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="fertiliser" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="legal/terms" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="legal/privacy" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="legal/security" options={{ animation: 'slide_from_bottom' }} />
