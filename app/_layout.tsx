@@ -280,13 +280,8 @@ function AppShell() {
            * the finger left it rather than snapping.
            */
           gestureEnabled: true,
-          gestureDirection: 'horizontal',
-          /*
-           * Not frozen: a frozen screen defers its updates and flushes them on
-           * return, which the dashboard shows as a blink. The cards it carries
-           * are memoised instead, so staying live costs little.
-           */
-          detachPreviousScreen: false,
+          // Direction comes from the preset, so a screen is dragged back the
+          // way it arrived.
           ...Transition.fromRight,
         }}
       >

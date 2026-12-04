@@ -153,9 +153,30 @@ export const fromBottom: StackCardStyleInterpolator = ({ current, layouts }) => 
 
 const spec = { open, close };
 
-/** Ready to spread into `options`. */
+/**
+ * Ready to spread into `options`.
+ *
+ * The gesture matches the direction the screen came from. Dragging a screen
+ * back the way it arrived is the only reading that makes sense — swiping right
+ * to dismiss something that dropped from the top does not.
+ *
+ * `vertical-inverted` is the drag *downwards*: the screen came down from the
+ * top, so it leaves the way it came.
+ */
 export const Transition = {
-  fromRight: { transitionSpec: spec, cardStyleInterpolator: fromRight },
-  fromTop: { transitionSpec: spec, cardStyleInterpolator: fromTop },
-  fromBottom: { transitionSpec: spec, cardStyleInterpolator: fromBottom },
+  fromRight: {
+    transitionSpec: spec,
+    cardStyleInterpolator: fromRight,
+    gestureDirection: 'horizontal',
+  },
+  fromTop: {
+    transitionSpec: spec,
+    cardStyleInterpolator: fromTop,
+    gestureDirection: 'vertical-inverted',
+  },
+  fromBottom: {
+    transitionSpec: spec,
+    cardStyleInterpolator: fromBottom,
+    gestureDirection: 'vertical',
+  },
 } as const;
