@@ -38,3 +38,56 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+
+  # Typecheck, lint and tests all pass on code that cannot be bundled. A
+  # missing asset, a module Metro resolves differently from TypeScript, a
+  # dynamic import that does not exist — none of them are type errors, and the
+  # first anyone heard about them was a failed EAS build fifteen minutes later.
+  bundle:
+    name: Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx expo export --platform android --output-dir /tmp/bundle
+      # An export that "succeeds" without producing a bundle is not a success.
+      - name: Check a bundle came out
+        run: |
+          test -d /tmp/bundle/_expo/static/js/android || {
+            echo "::error::expo export produced no Android bundle."
+            exit 1
+          }
+          du -sh /tmp/bundle | awk '{print "bundle: " $1}'
+
+  # Whether the API this release talks to is actually answering. Not a gate:
+  # the instance sleeps on the free tier, and a backend having a bad morning
+  # is not a reason an app change cannot merge. It is here to be seen.
+  api:
+    name: API reachable
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Ask the API how it is
+        run: |
+          # Generous timeout and retries: a cold start is most of a minute,
+          # and that is normal rather than a failure.
+          code=$(curl -sS -o /tmp/health.json -w '%{http_code}' \
+                   --max-time 90 --retry 2 --retry-delay 20 --retry-all-errors \
+                   https://agronavis-api.onrender.com/health) || true
+          cat /tmp/health.json || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "::warning::API answered $code — this release talks to it."
+            exit 1
+          fi
+          python3 -c "
+          import json
+          d = json.load(open('/tmp/health.json'))
+          print(f\"api {d.get('version')} · commit {d.get('commit')} · {d.get('environment')}\")
+          " >> "$GITHUB_STEP_SUMMARY"
