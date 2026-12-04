@@ -51,78 +51,104 @@ export const close: Spec = {
   config: { duration: 260, easing: Easing.bezier(0.3, 0, 0.8, 0.15) },
 };
 
-/** The screen behind, dimmed and held slightly back rather than frozen flat. */
-function behind({ current, layouts }: StackCardInterpolationProps, axis: 'x' | 'y') {
-  const distance = axis === 'x' ? layouts.screen.width : layouts.screen.height;
-  return {
-    transform: [
-      axis === 'x'
-        ? { translateX: current.progress.interpolate({ inputRange: [0, 1], outputRange: [0, -distance * 0.25] }) }
-        : { translateY: current.progress.interpolate({ inputRange: [0, 1], outputRange: [0, -distance * 0.12] }) },
-    ],
-    opacity: current.progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] }),
-  };
+/**
+ * How far this card is pushed back when another is laid on top of it.
+ *
+ * `next`, not `current`. `current.progress` is this card's own arrival, and
+ * driving the push-back from it means a screen shoves *itself* a quarter-width
+ * off to the left the moment it finishes arriving — which is exactly what it
+ * did. `next.progress` is how far the screen above has come in, and is
+ * undefined while this card is the top one.
+ */
+function pushedBack(
+  next: StackCardInterpolationProps['next'],
+  distance: number,
+  fraction: number,
+) {
+  if (!next) return 0;
+  return next.progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -distance * fraction],
+    extrapolate: 'clamp',
+  });
+}
+
+function dimmed(next: StackCardInterpolationProps['next']) {
+  if (!next) return 1;
+  return next.progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0.85],
+    extrapolate: 'clamp',
+  });
+}
+
+/** The scrim that darkens the screen behind as this one covers it. */
+function scrim(current: StackCardInterpolationProps['current'], to: number) {
+  return current.progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, to],
+    extrapolate: 'clamp',
+  });
 }
 
 /**
- * In from the right, the screen behind easing back under it. The parallax is
- * what makes one screen read as being on top of another rather than two
- * sliding in step.
+ * In from the right, and pushed a quarter-width back under whatever arrives on
+ * top of it. The parallax is what makes one screen read as being above
+ * another rather than two sliding in step.
  */
-export const fromRight: StackCardStyleInterpolator = (props) => ({
+export const fromRight: StackCardStyleInterpolator = ({ current, next, layouts }) => ({
   cardStyle: {
     transform: [
       {
-        translateX: props.current.progress.interpolate({
+        translateX: current.progress.interpolate({
           inputRange: [0, 1],
-          outputRange: [props.layouts.screen.width, 0],
+          outputRange: [layouts.screen.width, 0],
+          extrapolate: 'clamp',
         }),
       },
+      { translateX: pushedBack(next, layouts.screen.width, 0.25) },
     ],
+    opacity: dimmed(next),
   },
-  overlayStyle: {
-    opacity: props.current.progress.interpolate({ inputRange: [0, 1], outputRange: [0, 0.18] }),
-  },
-  containerStyle: behind(props, 'x'),
+  overlayStyle: { opacity: scrim(current, 0.18) },
 });
 
 /**
  * Down from the top, for things that arrive rather than things you go to —
  * alerts, and the profile reached from the bar at the top of the screen. The
- * native stack cannot do this direction at all.
+ * native stack has no name for this direction at all.
  */
-export const fromTop: StackCardStyleInterpolator = (props) => ({
+export const fromTop: StackCardStyleInterpolator = ({ current, next, layouts }) => ({
   cardStyle: {
     transform: [
       {
-        translateY: props.current.progress.interpolate({
+        translateY: current.progress.interpolate({
           inputRange: [0, 1],
-          outputRange: [-props.layouts.screen.height, 0],
+          outputRange: [-layouts.screen.height, 0],
+          extrapolate: 'clamp',
         }),
       },
+      { translateY: pushedBack(next, layouts.screen.height, 0.12) },
     ],
+    opacity: dimmed(next),
   },
-  overlayStyle: {
-    opacity: props.current.progress.interpolate({ inputRange: [0, 1], outputRange: [0, 0.18] }),
-  },
-  containerStyle: behind(props, 'y'),
+  overlayStyle: { opacity: scrim(current, 0.18) },
 });
 
 /** Up from the bottom, for a sheet-like screen laid over the current one. */
-export const fromBottom: StackCardStyleInterpolator = (props) => ({
+export const fromBottom: StackCardStyleInterpolator = ({ current, layouts }) => ({
   cardStyle: {
     transform: [
       {
-        translateY: props.current.progress.interpolate({
+        translateY: current.progress.interpolate({
           inputRange: [0, 1],
-          outputRange: [props.layouts.screen.height, 0],
+          outputRange: [layouts.screen.height, 0],
+          extrapolate: 'clamp',
         }),
       },
     ],
   },
-  overlayStyle: {
-    opacity: props.current.progress.interpolate({ inputRange: [0, 1], outputRange: [0, 0.24] }),
-  },
+  overlayStyle: { opacity: scrim(current, 0.24) },
 });
 
 const spec = { open, close };
