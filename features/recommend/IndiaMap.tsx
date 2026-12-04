@@ -90,6 +90,33 @@ export function IndiaMap({
                 }
                 stroke={isSelected ? Colors.primary : Colors.outlineVariant}
                 strokeWidth={isSelected ? 1.6 : 0.6}
+                /*
+                 * Selection happens on press-in, not on press, and that is
+                 * deliberate.
+                 *
+                 * `onPress` on an svg shape runs through react-native-svg's
+                 * touchable mixin, which wires `onResponderTerminationRequest`
+                 * to the React Native default — and that default agrees to
+                 * hand the responder over whenever something else asks. The
+                 * map sits inside a scroll view, which asks as soon as the
+                 * finger moves at all. A finger always moves a little, so the
+                 * press was terminated before it ever became a press and
+                 * tapping a state did nothing.
+                 *
+                 * The mixin does honour an `onResponderTerminationRequest`
+                 * prop, so refusing termination is possible — but that would
+                 * make the map a dead zone for scrolling, and it covers half
+                 * the screen. Press-in fires on the grant, before any of that
+                 * negotiation, and leaves the scroll alone.
+                 *
+                 * It fires once per gesture, so a scroll that begins on the
+                 * map selects one state and then scrolls. That costs a single
+                 * query, cached for an hour, which is the better trade.
+                 *
+                 * `onPress` stays for accessibility activation, where there
+                 * is no responder contest to lose.
+                 */
+                onPressIn={() => onSelect(name)}
                 onPress={() => onSelect(name)}
                 // Every state is tappable, including the ones with no field.
                 accessible

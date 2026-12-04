@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -16,7 +17,7 @@ import { StubbleCard } from './StubbleCard';
  * statement rather than a blank: it says the sky is clear and how far it
  * looked to be sure.
  */
-export function FireWatchCard() {
+function FireWatchCardInner() {
   const router = useRouter();
   const { report, fires, upwindCount, activeCount, isLoading, live } = useFarmFires();
   // A mapped field, not a farm: smoke blowing over a sign-up pin is not a
@@ -152,3 +153,10 @@ const styles = StyleSheet.create({
   detail: { ...Type.bodyMedium, opacity: 0.9 },
   source: { ...Type.bodySmall, opacity: 0.6, marginTop: 2 },
 });
+
+/*
+ * Memoised: the dashboard above re-renders often and this takes no props from
+ * it — it has its own queries. Without this, every dashboard render re-ran
+ * this subtree's hooks and rebuilt its tree for no change.
+ */
+export const FireWatchCard = memo(FireWatchCardInner);

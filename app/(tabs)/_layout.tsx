@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { MaterialIcons } from '@expo/vector-icons';
+import { Motion } from '@/constants/theme';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
 import { QuickAskHost } from '@/features/sahayak/components/QuickAskHost';
 
@@ -28,20 +29,40 @@ export default function TabsLayout() {
       tabBar={renderTabBar}
       screenOptions={{
         headerShown: false,
-        /**
-         * Tabs default to no animation, so a switch is an instant swap — and
-         * the first visit to a tab swaps to a screen that is still mounting,
-         * which is the blank frame. A fade covers the mount and gives the
-         * change somewhere to happen.
+        /*
+         * `shift`, not `fade`. Tabs default to no animation at all — the old
+         * screen is replaced in a single frame — which is what read as a
+         * blink. A fade covers that, but a shift says which way you went.
+         *
+         * The spring is the app's own spatial token rather than a duration:
+         * stiffness 500 arrives as quickly as a 180ms curve and settles
+         * instead of stopping dead.
          */
-        animation: 'fade',
-        transitionSpec: { animation: 'timing', config: { duration: 180 } },
-        /**
-         * A blurred tab keeps its tree but stops re-rendering, so coming back
-         * is instant and its queries do not drive the UI thread while another
-         * tab is on screen.
+        animation: 'shift',
+        transitionSpec: { animation: 'spring', config: Motion.spatialDefault },
+        /*
+         * Not frozen, and this one was learned the hard way.
+         *
+         * Freezing a blurred tab stops it re-rendering, which sounds right and
+         * behaves wrong: a frozen screen defers its updates and flushes every
+         * one of them on return. Free on a light screen; on the dashboard it
+         * arrives as a visible blink.
+         *
+         * The tell was which screens felt smooth. The scanner — the one tab
+         * excluded from freezing, to protect its camera — was smooth.
+         * Community, light and frozen, was fine. The dashboard and the farm
+         * list, frozen and heavy, blinked.
+         *
+         * Staying live costs background renders instead, and the cards that
+         * made those expensive are memoised, so they are cheap now.
          */
-        freezeOnBlur: true,
+        freezeOnBlur: false,
+        /*
+         * Still lazy: a tab nobody has opened should not be built at launch.
+         * The cost is that the first visit to each tab slides in a screen that
+         * is still mounting — once per tab, per session, and cheaper than it
+         * was now the heavy cards stop a parent render at their edge.
+         */
         lazy: true,
       }}
     >
@@ -49,7 +70,9 @@ export default function TabsLayout() {
         <Tabs.Screen
           key={name}
           name={name}
-          options={{ title, tabBarIconName: icon } as never}
+          options={
+            { title, tabBarIconName: icon } as never
+          }
         />
       ))}
     </Tabs>

@@ -47,7 +47,26 @@ export default function ScanScreen() {
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
-      return () => setIsFocused(false);
+      cameraRef.current?.resumePreview();
+
+      return () => {
+        setIsFocused(false);
+        /*
+         * Release the hardware here, not by waiting for the unmount.
+         *
+         * Dropping `<CameraView>` from the tree does release it — Android's
+         * `OnViewDestroys` unbinds the provider — but only once React has
+         * rendered the screen again, and this is a tab in a nested navigator
+         * that has just been detached. Leaving the release to depend on that
+         * render is why the preview stayed bound, with the indicator lit, all
+         * the way to the dashboard.
+         *
+         * `pausePreview` is `cameraProvider.unbindAll()` on Android and the
+         * session stopped on iOS. It runs on blur, synchronously, needing no
+         * render at all. The conditional mount below stays as the backstop.
+         */
+        cameraRef.current?.pausePreview();
+      };
     }, []),
   );
 
@@ -55,7 +74,12 @@ export default function ScanScreen() {
   // light stays on behind a locked screen, which is alarming and fair enough.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
-      setIsForeground(next === 'active');
+      const active = next === 'active';
+      setIsForeground(active);
+      // Same reasoning as the blur above: say so rather than wait to be
+      // re-rendered. A camera left bound behind a locked screen keeps the
+      // indicator lit, which is alarming and fair enough.
+      if (!active) cameraRef.current?.pausePreview();
     });
     return () => sub.remove();
   }, []);

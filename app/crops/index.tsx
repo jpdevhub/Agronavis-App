@@ -137,7 +137,7 @@ export default function ChooseCropScreen() {
           <MaterialIcons name="close" size={22} color={Colors.onSurface} />
         </Pressable>
         <View style={styles.headerText}>
-          <Text style={styles.title}>Add a crop</Text>
+          <Text style={styles.title} numberOfLines={1}>Add a crop</Text>
           <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text>
         </View>
         <View style={styles.toggle}>
@@ -356,13 +356,19 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: Colors.surfaceContainerHigh,
   },
-  headerText: { flex: 1 },
-  title: { ...TypeEmphasized.headlineSmall, color: Colors.onSurface },
+  // `minWidth: 0` so this can actually give way. A flex child will not shrink
+  // below its content by default, which is why the title wrapped onto a second
+  // line and ran under the Map/List toggle instead of the row adapting.
+  headerText: { flex: 1, minWidth: 0 },
+  title: { ...TypeEmphasized.titleLarge, color: Colors.onSurface },
   subtitle: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: 1 },
 
   toggle: {
     flexDirection: 'row', backgroundColor: Colors.surfaceContainerHigh,
     borderRadius: Shape.full, padding: 3,
+    // Fixed width wins over the title, which can ellipsize; a half-clipped
+    // toggle is a control the farmer cannot use.
+    flexShrink: 0,
   },
   toggleBtn: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.xs,
@@ -375,7 +381,7 @@ const styles = StyleSheet.create({
 
   searchWrap: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
-    marginHorizontal: Spacing.xl, marginBottom: Spacing.sm,
+    marginHorizontal: Spacing.xl, marginBottom: Spacing.sm, marginTop: Spacing.xs,
     paddingHorizontal: Spacing.lg, minHeight: 48,
     borderRadius: Shape.full, backgroundColor: Colors.surfaceContainerHigh,
   },

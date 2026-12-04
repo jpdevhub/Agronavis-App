@@ -1,5 +1,5 @@
 import {
-  View, Text, ScrollView, TouchableOpacity,
+  View, Text, ScrollView, TouchableOpacity, Pressable,
   StyleSheet, StatusBar, RefreshControl, Image,
 } from 'react-native';
 import { useCallback, useMemo, useState, useEffect } from 'react';
@@ -30,6 +30,7 @@ import { useFarmFields } from '@/hooks/useFarmFields';
 import { useActiveCrops } from '@/hooks/useActiveCrops';
 import { useTimelineTasks } from '@/hooks/useTimelineTasks';
 import { useWeather } from '@/hooks/useWeather';
+import { useFertiliserPlan } from '@/hooks/useFertiliserPlan';
 import { useSoilHealth } from '@/hooks/useSoilHealth';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useFarmStore } from '@/store/useFarmStore';
@@ -150,6 +151,7 @@ export default function DashboardScreen() {
   const { data: tasks, isLoading: tasksLoading, completeTask, refetch: refetchTasks } = useTimelineTasks();
   const { levels, isLoading: soilLoading, isRegional, hasNoCoverage } = useSoilHealth();
   const { current: weather, data: weatherBundle, waterDeficitMm, isLoading: weatherLoading, refetch: refetchWeather } = useWeather(activeFarmId, activeFieldId);
+  const { data: fertiliser } = useFertiliserPlan(activeFieldId);
   const { unread, refetch: refetchAlerts } = useNotifications();
 
 
@@ -416,6 +418,35 @@ export default function DashboardScreen() {
           </>
         )}
 
+        {/* What to buy, for the crop already in the ground. Sits with the
+            season's work rather than with the satellites: it is a thing to act
+            on, not a reading. */}
+        {fertiliser ? (
+          <Pressable
+            style={styles.fertCard}
+            onPress={() => router.push('/fertiliser' as never)}
+            accessibilityRole="button"
+            accessibilityLabel={`What to buy for ${fertiliser.crop.name}`}
+          >
+            <View style={styles.fertIcon}>
+              <MaterialIcons name="science" size={20} color={Colors.onPrimaryContainer} />
+            </View>
+            <View style={styles.fertText}>
+              <Text style={styles.fertTitle} numberOfLines={1}>
+                Fertiliser for {fertiliser.crop.name}
+              </Text>
+              <Text style={styles.fertSub} numberOfLines={1}>
+                {fertiliser.plan.products.length > 0
+                  ? fertiliser.plan.products
+                      .map((pr) => `${pr.bags} bag${pr.bags === 1 ? '' : 's'} ${pr.name}`)
+                      .join(' · ')
+                  : 'Worked out for this field'}
+              </Text>
+            </View>
+            <MaterialIcons name="arrow-forward" size={18} color={Colors.primary} />
+          </Pressable>
+        ) : null}
+
         <SectionHead title="From the satellites" aside="this field" />
 
         {/*
@@ -543,6 +574,20 @@ const styles = StyleSheet.create({
   },
   regionalText: { ...Type.bodySmall, color: Colors.onSurface, flex: 1 },
 
+  // Fertiliser entry point
+  fertCard: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    backgroundColor: Colors.surfaceContainerLowest,
+    borderRadius: Shape.extraLarge, padding: Spacing.lg,
+  },
+  fertIcon: {
+    width: 38, height: 38, borderRadius: Shape.full,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: Colors.primaryContainer,
+  },
+  fertText: { flex: 1, minWidth: 0 },
+  fertTitle: { ...TypeEmphasized.titleSmall, color: Colors.onSurface },
+  fertSub: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: 1 },
   // Empty state
   emptyWrap: {
     alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.xxl,

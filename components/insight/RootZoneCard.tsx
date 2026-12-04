@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Elevation, Shape, Spacing } from '@/constants/theme';
@@ -15,7 +16,7 @@ import { Home } from './homeType';
 
 const WATER = '#0b3d63';
 
-export function RootZoneCard({
+function RootZoneCardInner({
   percent,
   band,
   note,
@@ -141,3 +142,10 @@ const styles = StyleSheet.create({
   /** The bar and the footnote are different kinds of fact; keep them apart. */
   provenance: { marginTop: Spacing.sm },
 });
+
+/*
+ * Memoised: the dashboard above re-renders often and this takes no props from
+ * it — it has its own queries. Without this, every dashboard render re-ran
+ * this subtree's hooks and rebuilt its tree for no change.
+ */
+export const RootZoneCard = memo(RootZoneCardInner);
