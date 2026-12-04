@@ -267,7 +267,23 @@ function AppShell() {
 
       <RouteGuard onResolving={setResolving} />
 
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          /*
+           * Freeze whatever is underneath the top screen. Opening Profile used
+           * to leave the dashboard live behind it — every query refetch, every
+           * interval, every store write still re-rendering a screen nobody can
+           * see, on the same thread that has to draw the slide.
+           *
+           * Safe only because the scanner releases its camera imperatively on
+           * blur now. While the release depended on a render, freezing the
+           * screen would have been the thing that skipped it.
+           */
+          freezeOnBlur: true,
+        }}
+      >
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(tabs)" />

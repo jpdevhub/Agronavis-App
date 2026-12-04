@@ -45,7 +45,10 @@ export default function TabsLayout() {
          * settled, so nothing freezes mid-slide.
          */
         animation: 'shift',
-        transitionSpec: { animation: 'spring', config: Motion.spatialFast },
+        // `spatialDefault`, not `spatialFast`. Stiffness 900 arrives and stops;
+        // 500 arrives just as quickly and settles, which is the difference
+        // between a jump and a movement.
+        transitionSpec: { animation: 'spring', config: Motion.spatialDefault },
       }}
     >
       {TABS.map(({ name, title, icon }) => (
