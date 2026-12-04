@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import { JsStack } from '@/features/navigation/JsStack';
 import { Transition } from '@/features/navigation/transitions';
@@ -274,12 +274,22 @@ function AppShell() {
         screenOptions={{
           headerShown: false,
           /*
-           * Swipe from the left edge to go back. The native stack gives this
-           * on iOS only; here it is both, and it is driven by the same
-           * interpolator as the button, so a half-finished swipe lands where
-           * the finger left it rather than snapping.
+           * Swipe from the edge to go back — on a phone. The native stack
+           * gives this on iOS only; here it is both platforms, driven by the
+           * same interpolator as the button, so a half-finished swipe lands
+           * where the finger left it rather than snapping.
+           *
+           * Off on the web, which has a back button and no edge to swipe
+           * from. It is not a missing feature there, it is a bug: the card
+           * wraps its content in a PanGestureHandler, and the library keeps
+           * that off the content with a negative `hitSlop` and a `failOffsetY`
+           * that gesture-handler's web build does not honour. The handler
+           * ends up over the whole card and swallows vertical scrolling —
+           * every pushed screen stopped scrolling in the browser, while the
+           * tabs kept working because the first card has no back gesture to
+           * enable.
            */
-          gestureEnabled: true,
+          gestureEnabled: Platform.OS !== 'web',
           // Direction comes from the preset, so a screen is dragged back the
           // way it arrived.
           ...Transition.fromRight,
