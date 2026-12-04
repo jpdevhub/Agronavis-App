@@ -9,6 +9,7 @@ import { CameraView, CameraType, useCameraPermissions, FlashMode } from 'expo-ca
 import * as ImagePicker from 'expo-image-picker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Radii, Spacing } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { holdCapture } from '@/features/scan';
 import { Loader } from '@/components/ui';
@@ -19,9 +20,16 @@ const CORNER_COLOR = Colors.primaryContainer;
 
 export default function ScanScreen() {
   const tabBarHeight = useTabBarHeight();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const router  = useRouter();
   const cameraRef = useRef<CameraView>(null);
+
+  // A share of the height works in portrait, where there is plenty of it.
+  // Landscape has barely 400dp to divide, and giving a quarter of that to
+  // the tips leaves a viewfinder too squat to aim a leaf into — so there it
+  // keeps a fixed strip showing instead of a share.
+  const cameraHeight =
+    windowWidth > windowHeight ? windowHeight - Spacing.xxxl * 2 : windowHeight * 0.74;
 
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing]   = useState<CameraType>('back');
@@ -39,7 +47,26 @@ export default function ScanScreen() {
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
-      return () => setIsFocused(false);
+      cameraRef.current?.resumePreview();
+
+      return () => {
+        setIsFocused(false);
+        /*
+         * Release the hardware here, not by waiting for the unmount.
+         *
+         * Dropping `<CameraView>` from the tree does release it — Android's
+         * `OnViewDestroys` unbinds the provider — but only once React has
+         * rendered the screen again, and this is a tab in a nested navigator
+         * that has just been detached. Leaving the release to depend on that
+         * render is why the preview stayed bound, with the indicator lit, all
+         * the way to the dashboard.
+         *
+         * `pausePreview` is `cameraProvider.unbindAll()` on Android and the
+         * session stopped on iOS. It runs on blur, synchronously, needing no
+         * render at all. The conditional mount below stays as the backstop.
+         */
+        cameraRef.current?.pausePreview();
+      };
     }, []),
   );
 
@@ -47,7 +74,12 @@ export default function ScanScreen() {
   // light stays on behind a locked screen, which is alarming and fair enough.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
-      setIsForeground(next === 'active');
+      const active = next === 'active';
+      setIsForeground(active);
+      // Same reasoning as the blur above: say so rather than wait to be
+      // re-rendered. A camera left bound behind a locked screen keeps the
+      // indicator lit, which is alarming and fair enough.
+      if (!active) cameraRef.current?.pausePreview();
     });
     return () => sub.remove();
   }, []);
@@ -69,13 +101,15 @@ export default function ScanScreen() {
     }
   }, [cameraLive]);
 
-  // Request permission on mount if not yet decided
+  // Request permission on mount if not yet decided. `requestPermission` is in
+  // the deps because expo-modules-core memoises it on a stable native method,
+  // so listing it does not make this run again.
   useFocusEffect(
     useCallback(() => {
       if (permission && !permission.granted && permission.canAskAgain) {
         requestPermission();
       }
-    }, [permission])
+    }, [permission, requestPermission])
   );
 
   // ── Capture ──
@@ -142,7 +176,7 @@ export default function ScanScreen() {
   // ── Camera ready ──
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor="#000" translucent />
+      <StatusBar barStyle="light-content" translucent />
 
       {/*
         The whole screen scrolls, not only the tips beneath it.
@@ -156,7 +190,7 @@ export default function ScanScreen() {
         // Grows to the full height so the tips panel can fill whatever the
         // camera leaves. Without it the panel ended at its content and the
         // screen's near-black background showed through underneath.
-        contentContainerStyle={styles.scrollBody}
+        contentContainerStyle={[Layout.content, styles.scrollBody]}
         showsVerticalScrollIndicator={false}
       >
 
@@ -164,13 +198,28 @@ export default function ScanScreen() {
       {/* The viewfinder gets most of the screen — it is what this page is
           for — and the tips sit below it, reached by scrolling rather than by
           squeezing both into one viewport. */}
-      <View style={[styles.cameraWrap, { height: windowHeight * 0.74 }]}>
+      <View style={[styles.cameraWrap, { height: cameraHeight }]}>
         {cameraLive && (
+          /*
+           * `active` as well as the conditional mount, because the two cover
+           * different platforms. Unmounting is what releases the camera on
+           * Android (`OnViewDestroys` → `cleanupCamera` → `unbindAll`); on iOS
+           * the view can outlive the unmount, and `active` is the prop
+           * expo-camera provides to stop the session without waiting for it.
+           *
+           * Keep the prop list short and stable. expo-camera's Android module
+           * queues `createCamera()` on a module-scoped coroutine for every
+           * prop update, while cleanup runs on view destroy — so a prop change
+           * still in flight when the view goes away can rebind the camera
+           * after the unbind, leaving it on with nothing left to release it.
+           * Fewer prop changes, smaller window.
+           */
           <CameraView
             ref={cameraRef}
             style={StyleSheet.absoluteFill}
             facing={facing}
             flash={flash}
+            active={cameraLive}
           />
         )}
 

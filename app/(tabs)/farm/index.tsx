@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { Farm, FarmField } from '@agronavis/shared-types';
 import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { farmApi } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Avatar, Loader } from '@/components/ui';
@@ -87,7 +88,7 @@ export default function MyFarmsScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.topBar, { paddingTop: insets.top + 12 }]}>
         <View>
@@ -158,7 +159,7 @@ export default function MyFarmsScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[Layout.content, styles.scroll]}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refetch} colors={[Colors.primary]} />}
         >

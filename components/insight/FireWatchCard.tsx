@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -15,9 +16,9 @@ import { fireWatchState } from '@/features/insight/cardState';
  * statement rather than a blank: it says the sky is clear and how far it
  * looked to be sure.
  */
-export function FireWatchCard() {
+function FireWatchCardInner() {
   const router = useRouter();
-  const { report, fires, upwindCount, activeCount, nearestKm, isLoading, live } = useFarmFires();
+  const { report, fires, upwindCount, activeCount, isLoading, live } = useFarmFires();
   // A mapped field, not a farm: smoke blowing over a sign-up pin is not a
   // warning about anyone's crop.
   const hasField = Boolean(useFarmStore((s) => s.activeFieldId));
@@ -175,3 +176,11 @@ const styles = StyleSheet.create({
   detail: { ...Type.bodyMedium, opacity: 0.9 },
   source: { ...Type.bodySmall, opacity: 0.6, marginTop: 2 },
 });
+
+/*
+ * Memoised because the dashboard above it re-renders often and this does not
+ * depend on anything it passes down — it has its own queries. Without this,
+ * every dashboard render re-ran this subtree's hooks and rebuilt its tree for
+ * no change at all.
+ */
+export const FireWatchCard = memo(FireWatchCardInner);

@@ -3,7 +3,7 @@ import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
@@ -12,7 +12,7 @@ import { setAppLanguage } from '@/i18n';
 import { useFarmer } from '@/hooks/useFarmer';
 import { Colors, Spacing, Type } from '@/constants/theme';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
-import { LoadingScreen } from '@/components/ui';
+import { LoadingScreen, ScreenError } from '@/components/ui';
 import { readLanding, writeLanding, type Landing } from '@/features/auth/landingCache';
 import { ConnectivityProvider, NetworkBanner } from '@/shared/network';
 import { useSyncOnReconnect } from '@/shared/offline';
@@ -25,7 +25,6 @@ import { useFarmStore } from '@/store/useFarmStore';
 import '@/features/maps/init';
 import { warmApi } from '@/services/warmup';
 import { setTwoFactorHandler } from '@/services/api';
-import { ScreenError } from '@/components/ui';
 import { supabase } from '@/utils/supabase';
 
 /** A week. Long enough that an app opened yesterday still has yesterday's data. */
@@ -78,18 +77,119 @@ const persister = createAsyncStoragePersister({
   throttleTime: 2_000,
 });
 
-function AppShell() {
+/**
+ * Where a farmer belongs, decided outside the navigator.
+ *
+ * This renders nothing, and that is the point. The decision needs
+ * `useSegments()`, and segments change on every navigation — so while this
+ * lived in AppShell, every push and every back re-rendered AppShell, and with
+ * it the whole `<Stack>` and its eighteen screen configurations. Going to
+ * Profile and back rebuilt the entire tree twice, which is the pause and the
+ * flash that came with it.
+ *
+ * Here, a navigation re-renders this component and stops.
+ */
+function RouteGuard({ onResolving }: { onResolving: (value: boolean) => void }) {
   const router = useRouter();
   const segments = useSegments();
+  const session = useAuthStore((s) => s.session);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const routingFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    const group = segments[0];
+    const inAuth = group === '(auth)';
+    const inOnboarding = group === '(onboarding)';
+    /**
+     * `/` itself, which is where a cold start begins. It renders a loader and
+     * nothing else, so a farmer left sitting on it sees a blank app — which is
+     * what happened: a signed-in farmer with onboarding behind them matched
+     * none of the branches below, because every one of them asked for
+     * `inAuth`. The redirect on the route was meant to cover it and does not
+     * survive the first frame; backgrounding the app and returning forced the
+     * re-render that rescued it.
+     */
+    const atRoot = group === undefined;
+
+    if (!session) {
+      routingFor.current = null;
+      if (!inAuth) router.replace('/(auth)/welcome');
+      return;
+    }
+
+    if (inOnboarding || routingFor.current === session.user.id) return;
+    routingFor.current = session.user.id;
+
+    const userId = session.user.id;
+
+    // `inAuth || atRoot` throughout: both are places the farmer cannot stay.
+    const land = (landing: Landing): void => {
+      if (landing.twoFactorEnabled && (inAuth || atRoot)) {
+        router.replace('/(auth)/two-factor' as never);
+      } else if (!landing.onboardingComplete) {
+        router.replace('/(onboarding)/language' as never);
+      } else if (inAuth || atRoot) {
+        router.replace('/(tabs)/dashboard');
+      }
+    };
+
+    (async () => {
+      // Where a returning farmer lands was decided last time and almost never
+      // changes, so it is answered from the device and the screen moves at
+      // once. Only a first sign-in on this device has nothing to go on, and
+      // only that one waits.
+      const remembered = await readLanding(userId);
+      if (remembered) {
+        land(remembered);
+      } else if (inAuth || atRoot) {
+        onResolving(true);
+      }
+
+      try {
+        // Still asked either way. When it was answered from the cache this
+        // runs behind whatever is now on screen and corrects the rare case
+        // where onboarding was finished, or two-factor turned on, elsewhere.
+        const { profile, twoFactor } = await authApi.me();
+        const fresh: Landing = {
+          onboardingComplete: profile.onboardingComplete,
+          twoFactorEnabled: twoFactor.enabled,
+        };
+        await writeLanding(userId, fresh);
+
+        const changed =
+          !remembered ||
+          remembered.onboardingComplete !== fresh.onboardingComplete ||
+          remembered.twoFactorEnabled !== fresh.twoFactorEnabled;
+        if (changed) land(fresh);
+      } catch {
+        // Unreachable, or still booting. Someone with nothing remembered is
+        // let through rather than held on a loader; the screens they land on
+        // have their own empty and error states.
+        if (!remembered && (inAuth || atRoot)) router.replace('/(tabs)/dashboard');
+      } finally {
+        onResolving(false);
+      }
+    })();
+  }, [session, isLoading, segments, router, onResolving]);
+
+  return null;
+}
+
+function AppShell() {
+  const router = useRouter();
+  // Left and right, not top and bottom: in landscape the display cutout and
+  // a side-mounted navigation bar are on the horizontal edges, and every
+  // screen below sits inside this one view. Each already handles its own top
+  // and bottom, which are the edges that exist in portrait.
+  const insets = useSafeAreaInsets();
   const url = Linking.useURL();
 
-  const session = useAuthStore((s) => s.session);
   const isLoading = useAuthStore((s) => s.isLoading);
   const isOffline = useAuthStore((s) => s.isOffline);
   const initialize = useAuthStore((s) => s.initialize);
   const setSession = useAuthStore((s) => s.setSession);
-
-  const routingFor = useRef<string | null>(null);
 
   /**
    * True while the session is being confirmed against the API, which is also
@@ -155,83 +255,31 @@ function AppShell() {
       });
   }, [url, setSession]);
 
-  useEffect(() => {
-    if (isLoading) return;
-
-    const group = segments[0];
-    const inAuth = group === '(auth)';
-    const inOnboarding = group === '(onboarding)';
-
-    if (!session) {
-      routingFor.current = null;
-      if (!inAuth) router.replace('/(auth)/welcome');
-      return;
-    }
-
-    if (inOnboarding || routingFor.current === session.user.id) return;
-    routingFor.current = session.user.id;
-
-    const userId = session.user.id;
-
-    const land = (landing: Landing): void => {
-      if (landing.twoFactorEnabled && inAuth) {
-        router.replace('/(auth)/two-factor' as never);
-      } else if (!landing.onboardingComplete) {
-        router.replace('/(onboarding)/language' as never);
-      } else if (inAuth) {
-        router.replace('/(tabs)/dashboard');
-      }
-    };
-
-    (async () => {
-      // Where a returning farmer lands was decided last time and almost never
-      // changes, so it is answered from the device and the screen moves at
-      // once. Only a first sign-in on this device has nothing to go on, and
-      // only that one waits.
-      const remembered = await readLanding(userId);
-      if (remembered) {
-        land(remembered);
-      } else if (inAuth) {
-        setResolving(true);
-      }
-
-      try {
-        // Still asked either way. When it was answered from the cache this
-        // runs behind whatever is now on screen and corrects the rare case
-        // where onboarding was finished, or two-factor turned on, elsewhere.
-        const { profile, twoFactor } = await authApi.me();
-        const fresh: Landing = {
-          onboardingComplete: profile.onboardingComplete,
-          twoFactorEnabled: twoFactor.enabled,
-        };
-        await writeLanding(userId, fresh);
-
-        const changed =
-          !remembered ||
-          remembered.onboardingComplete !== fresh.onboardingComplete ||
-          remembered.twoFactorEnabled !== fresh.twoFactorEnabled;
-        if (changed) land(fresh);
-      } catch {
-        // Unreachable, or still booting. Someone with nothing remembered is
-        // let through rather than held on a loader; the screens they land on
-        // have their own empty and error states.
-        if (!remembered && inAuth) router.replace('/(tabs)/dashboard');
-      } finally {
-        setResolving(false);
-      }
-    })();
-  }, [session, isLoading, segments, router]);
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+    <View style={[styles.root, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <StatusBar barStyle="dark-content" />
       {isOffline ? (
         <View style={styles.offline}>
           <Text style={styles.offlineText}>No connection. Changes will sync when you are back.</Text>
         </View>
       ) : null}
 
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+      <RouteGuard onResolving={setResolving} />
+
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          /*
+           * Not frozen, for the reason set out in the tabs layout: a frozen
+           * screen defers its updates and flushes them on return, which the
+           * dashboard shows as a blink. Coming back from alerts was the clearest
+           * case. The cards it carries are memoised instead, so staying live
+           * costs little.
+           */
+        }}
+      >
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(tabs)" />
@@ -255,6 +303,7 @@ function AppShell() {
         <Stack.Screen name="sahayak" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="weather-report" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="soil-report" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="fertiliser" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="legal/terms" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="legal/privacy" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="legal/security" options={{ animation: 'slide_from_bottom' }} />

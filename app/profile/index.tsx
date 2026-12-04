@@ -10,9 +10,9 @@ import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '
 import { useAuthStore } from '@/store/useAuthStore';
 import { useFarmer, useUpdateFarmer } from '@/hooks/useFarmer';
 import { farmerApi } from '@/services/endpoints';
-import { isInterfaceReady } from '@/i18n';
+import { isInterfaceReady, setAppLanguage } from '@/i18n';
 import { LANGUAGES } from '@/constants';
-import { setAppLanguage } from '@/i18n';
+import { Layout } from '@/constants/layout';
 import { Loader, NavScrim } from '@/components/ui';
 
 function initialsOf(name: string | undefined, email: string | undefined): string {
@@ -70,7 +70,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity onPress={() => goBack()} style={styles.iconBtn}>
@@ -86,7 +86,7 @@ export default function ProfileScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.xl }]}
+          contentContainerStyle={[Layout.content, styles.scroll, { paddingBottom: insets.bottom + Spacing.xl }]}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.hero}>

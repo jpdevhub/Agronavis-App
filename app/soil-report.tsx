@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { MicronutrientSpread, NutrientSpread, SoilReport } from '@agronavis/shared-types';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
 import { soilApi } from '@/services/endpoints';
 import { Loader, NavScrim } from '@/components/ui';
 
@@ -105,7 +106,6 @@ function MicroRow({ name, spread }: { name: string; spread: MicronutrientSpread 
 }
 
 export default function SoilReportScreen() {
-  const router = useRouter();
   const goBack = useGoBack('/(tabs)/dashboard');
   const insets = useSafeAreaInsets();
   const { fieldId, farmId, state, district } = useLocalSearchParams<{
@@ -158,7 +158,7 @@ export default function SoilReportScreen() {
       ) : (
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + Spacing.xxl }]}
+          contentContainerStyle={[Layout.content, styles.body, { paddingBottom: insets.bottom + Spacing.xxl }]}
         >
           <View style={styles.provenance}>
             <Text style={styles.provenanceLine}>

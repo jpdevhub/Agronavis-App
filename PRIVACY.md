@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: 21 October 2026**
+**Last updated: 29 November 2026**
 
 <!-- Generated from features/legal/documents.ts by `npm run legal`.
      Edit that file, not this one — the app renders the same content. -->
@@ -28,7 +28,7 @@ Android asks your permission before any of these. Each is used only while you ar
 - Camera — to photograph a leaf for a disease reading. The photograph is sent to our server to be identified and stored against your account so you can look back at it.
 - Photos — only the picture you pick yourself, when you choose one from your gallery instead of taking it. We do not read the rest of your library.
 - Location — read when you tap the locate button while mapping a field, and when the app works out which district your field sits in. Never read in the background.
-- Microphone — only while you hold the microphone button to speak to Sahayak. Speech is turned into text on your phone and the recording is not kept or sent anywhere.
+- Microphone — only while you hold the microphone button to speak to Sahayak. The recording goes to your phone’s own speech service to be turned into text: Google’s on Android, Apple’s on iOS, under their terms rather than ours. It does not come to us and we do not keep it.
 - Notifications — to deliver the alerts you have switched on, such as smoke from stubble fires upwind of your field.
 - Device storage — to hold a scan or an upload while the app is working with it. Android grants this to the camera and gallery components Agronavis uses. We only ever touch the files you create or choose inside the app.
 
@@ -38,7 +38,7 @@ Refusing any of them leaves the rest of the app working. You can change your min
 
 Sahayak runs a language model on your device. What you ask it, and what it answers, is processed on the handset and never sent to us or to anyone else. The farm details it reads to answer usefully are held in a copy on the phone.
 
-Speech recognition and speech output use your device’s own services, governed by your phone’s settings rather than by us.
+Speaking and listening are the exception, and worth stating plainly: turning your voice into text, and reading an answer aloud, are done by your phone’s own speech services. On most Android phones that means the recording is sent to Google to be transcribed. That part is governed by your phone’s settings and your provider’s terms, not by us — we never receive the audio. If you would rather nothing left the handset, type instead of speaking.
 
 ## 4. Why we process it, and your consent
 
@@ -89,7 +89,11 @@ Write to contact@agronavis.in. We reply within 30 days. If you are not satisfied
 
 Agronavis is for adults who farm. We do not knowingly collect data from anyone under 18. If you believe a child has given us data, write to us and we will remove it.
 
-## 10. Changes and contact
+## 10. Where the map comes from
+
+The map of India in the app is drawn from Survey of India state boundary data, used under a Creative Commons Attribution 4.0 licence. The boundaries are India’s own, as the Survey publishes them.
+
+## 11. Changes and contact
 
 Material changes will be announced in the app before they take effect, and the date at the top of this page will change.
 

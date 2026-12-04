@@ -2,78 +2,92 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, release/v*]
   pull_request:
-    branches: [main, develop]
+    # release/v* too: a release PR stacks onto the previous release branch, so
+    # restricting this to main left those PRs with no check on them.
+    branches: [main, release/v*]
+
+# Read-only token: neither workflow writes to the repo.
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '22'
-  # onnxruntime-node ships the linux-x64 CPU binaries inside the package; its
-  # postinstall only fetches the CUDA ones on top. Runners have no GPU and the
-  # scanner pins the CPU provider, so that download buys nothing — and it is
-  # what was timing out and failing this workflow.
   ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
   verify:
+    # This string is the status check name, and `main` requires it by name in
+    # branch protection. Renaming the job silently renames the check, and the
+    # old name then waits forever for a report that can never come — which is
+    # what a tidier title cost here.
     name: Lint, typecheck and test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
 
-      - name: Install
-        run: npm ci --legacy-peer-deps
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
-      # tests/setup.ts supplies the environment the API validates at import
-      # time, so no secrets are needed here.
-      - name: Test
-        run: npm test
-
-  build-api:
-    name: Build API
+  # Typecheck, lint and tests all pass on code that cannot be bundled. A
+  # missing asset, a module Metro resolves differently from TypeScript, a
+  # dynamic import that does not exist — none of them are type errors, and the
+  # first anyone heard about them was a failed EAS build fifteen minutes later.
+  bundle:
+    name: Bundle
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx expo export --platform android --output-dir /tmp/bundle
+      # An export that "succeeds" without producing a bundle is not a success.
+      - name: Check a bundle came out
+        run: |
+          test -d /tmp/bundle/_expo/static/js/android || {
+            echo "::error::expo export produced no Android bundle."
+            exit 1
+          }
+          du -sh /tmp/bundle | awk '{print "bundle: " $1}'
 
-      - name: Install
-        run: npm ci --legacy-peer-deps
-
-      - name: Build
-        run: npm run build --workspace=@agronavis/backend
-
-      # Compiling is not the same as being loadable. A runtime import of a
-      # package whose `main` points at TypeScript source compiled perfectly
-      # and then would not boot, and this job reported success while the
-      # deploy it gated crash-looped.
-      #
-      # This loads the whole module graph — every route, service and schema —
-      # which is where that import sat. It deliberately stops short of
-      # `server.js`, which opens a database connection: whether Supabase is
-      # reachable from a CI runner says nothing about whether the build runs.
-      - name: Load the built server
-        env:
-          NODE_ENV: production
-          SUPABASE_URL: https://example.supabase.co
-          # Only the shape is checked on load; nothing is ever called with it.
-          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key-not-a-real-secret
-        run: node -e "require('./backend/dist/app.js'); console.log('built server loads')"
+  # Whether the API this release talks to is actually answering. Not a gate:
+  # the instance sleeps on the free tier, and a backend having a bad morning
+  # is not a reason an app change cannot merge. It is here to be seen.
+  api:
+    name: API reachable
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Ask the API how it is
+        run: |
+          # Generous timeout and retries: a cold start is most of a minute,
+          # and that is normal rather than a failure.
+          code=$(curl -sS -o /tmp/health.json -w '%{http_code}' \
+                   --max-time 90 --retry 2 --retry-delay 20 --retry-all-errors \
+                   https://agronavis-api.onrender.com/health) || true
+          cat /tmp/health.json || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "::warning::API answered $code — this release talks to it."
+            exit 1
+          fi
+          python3 -c "
+          import json
+          d = json.load(open('/tmp/health.json'))
+          print(f\"api {d.get('version')} · commit {d.get('commit')} · {d.get('environment')}\")
+          " >> "$GITHUB_STEP_SUMMARY"

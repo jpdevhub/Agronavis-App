@@ -1,8 +1,9 @@
 # Agronavis — System Architecture
-*As of 19 October 2026 · v1.2.0*
+*As of 29 November 2026*
 
-> The repo root **is** the React Native app. `backend/` is an npm workspace
-> beneath it — not a sibling directory.
+> This repo **is** the React Native app. The Express API and the database
+> migrations live in their own repository, `backend-pro`; paths below
+> that start `src/` or `supabase/` are relative to that repo, not this one.
 
 ---
 
@@ -12,7 +13,7 @@
 Farmer App (Expo React Native)
         │  Supabase JWT on every request
         ▼
-Express API  (backend/)
+Express API  (backend-pro repo)
         ├── /weather        → OpenWeatherMap + NASA POWER (FAO-56 ET₀)
         ├── /advisory       → Irrigation / weather / fungal risk engine
         ├── /market         → Agmarknet (bundled locally + refresh)
@@ -25,7 +26,7 @@ Express API  (backend/)
         ├── /notifications  → Expo Push (no 3rd-party service)
         └── /auth           → JWT verify + TOTP 2FA (speakeasy, AES-256)
                 │
-        Supabase Postgres   (supabase/migrations/ — single schema source)
+        Supabase Postgres   (backend-pro: supabase/migrations/)
         Supabase Storage    (crop scan images)
 ```
 
@@ -101,11 +102,11 @@ Fungal risk (PR #13 — dew-point model)
           AND 18°C ≤ T_mean ≤ 32°C               [blast & blight sporulation band]
     Replaced old humidity ≥ 85% test — high humidity ≠ wet leaf
 
-Unit tests:
-    backend/tests/unit/et0.test.ts
-    backend/tests/unit/dew-point.test.ts
-    backend/tests/unit/advisory-rules.test.ts
-    backend/tests/unit/irrigation-cross-check.test.ts
+Unit tests (backend-pro repo):
+    tests/unit/et0.test.ts
+    tests/unit/dew-point.test.ts
+    tests/unit/advisory-rules.test.ts
+    tests/unit/irrigation-cross-check.test.ts
 ```
 
 ---
@@ -197,8 +198,8 @@ longitude narrowing. Displayed on the field card; used to contextualise NDVI rea
 | What | Platform | Config |
 |---|---|---|
 | Expo app | EAS + Play Store | `eas.json` build profiles |
-| Express API | Render | `render.yaml` blueprint; `npm run start:api` |
-| Database | Supabase cloud | `supabase/migrations/` only; `npm run db:push` |
+| Express API | Render | `render.yaml` in backend-pro |
+| Database | Supabase cloud | `supabase/migrations/` in backend-pro; `npm run db:push` |
 
 **Render notes:**
 - Free-tier instance sleeps → cron jobs need a manual trigger: `npm run sync:ndvi`

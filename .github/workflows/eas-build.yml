@@ -1,52 +1,42 @@
-name: EAS Build (Play Store AAB)
-
-# The APK for side-loading is built by android-apk.yml on GitHub's runners, for
-# free. This workflow exists for Play Store submissions, which want an AAB and
-# EAS's managed credentials. Run it by hand when you are shipping to Play.
+name: EAS Build
 
 on:
   workflow_dispatch:
     inputs:
       profile:
-        description: EAS build profile
+        description: Build profile
         required: true
         default: production
         type: choice
         options: [preview, production]
 
+# Read-only token: this workflow writes nothing to the repo.
+permissions:
+  contents: read
+
 env:
-  # onnxruntime-node bundles the linux-x64 CPU binaries it needs; its
-  # postinstall only fetches CUDA ones on top, which a runner has no use for
-  # and which time out.
   ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
   build:
-    name: Android build
+    name: Android (${{ inputs.profile }})
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version-file: .nvmrc
           cache: npm
-
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: Install
-        run: npm ci --legacy-peer-deps
-
-      - name: Build
-        run: eas build --platform android --non-interactive --profile ${{ inputs.profile || 'production' }}
+      - run: npm ci --legacy-peer-deps
+      - run: eas build --platform android --non-interactive --profile ${{ inputs.profile }}
         env:
-          # app.config.js falls back to process.env when the root .env is absent,
-          # which is always the case in CI.
-          EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_API_URL:         ${{ secrets.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_SUPABASE_URL:    ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
-          EXPO_PUBLIC_MAPBOX_TOKEN: ${{ secrets.EXPO_PUBLIC_MAPBOX_TOKEN }}
+          EXPO_PUBLIC_MAPBOX_TOKEN:    ${{ secrets.EXPO_PUBLIC_MAPBOX_TOKEN }}
           RNMAPBOX_MAPS_DOWNLOAD_TOKEN: ${{ secrets.RNMAPBOX_MAPS_DOWNLOAD_TOKEN }}

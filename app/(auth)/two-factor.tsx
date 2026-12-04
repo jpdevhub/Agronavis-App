@@ -15,7 +15,7 @@ export default function TwoFactorScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + Spacing.sm }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.surface} />
+      <StatusBar barStyle="dark-content" />
       <TwoFactorVerify
         onVerified={() => router.replace('/(tabs)/dashboard')}
         onCancel={async () => {

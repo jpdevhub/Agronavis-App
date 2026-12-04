@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
 import FarmFieldDrawer from '@/components/maps/FarmFieldDrawer';
 

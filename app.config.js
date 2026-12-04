@@ -22,19 +22,27 @@ const publicEnv = {
 };
 
 /**
- * The user-facing version. The build number is not here on purpose: eas.json
- * sets `appVersionSource: "remote"`, so EAS owns `versionCode` and increments
- * it per production build. A copy in this file would be ignored and would
- * drift.
+ * The user-facing version, read from package.json so there is one place to
+ * change it. It was written in both and they had already drifted — the app
+ * shipped 1.0.1 while package.json still said 1.0.0.
+ *
+ * The build number is deliberately nowhere: eas.json sets
+ * `appVersionSource: "remote"`, so EAS owns `versionCode` and increments it
+ * per production build. A copy here would be ignored and would drift too.
  */
-const VERSION = '1.0.0';
+const { version: VERSION } = require('./package.json');
 
 /** @type {import('expo/config').ExpoConfig} */
 module.exports = () => ({
   name: 'Agronavis',
   slug: 'agronavis',
   version: VERSION,
-  orientation: 'portrait',
+  // Not 'portrait'. Android 16 ignores an orientation lock on large screens
+  // regardless of what is declared, so the lock bought nothing there and only
+  // hid that the layouts had never been looked at sideways. They have been
+  // now, so the lock comes off everywhere rather than being a promise the
+  // platform no longer keeps.
+  orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'agronavis',
   userInterfaceStyle: 'automatic',
@@ -135,10 +143,17 @@ module.exports = () => ({
       },
     ],
     './plugins/withAbiFilter',
+    './plugins/withR8Optimisation',
     './plugins/withReleaseSigning',
   ],
 
-  experiments: { typedRoutes: true },
+  experiments: {
+    typedRoutes: true,
+    // Memoises components and hooks at build time. The dashboard re-renders
+    // on every store write, and hand-memoising each one is work the compiler
+    // does correctly and for free.
+    reactCompiler: true,
+  },
 
   extra: {
     // The project this app belongs to on EAS. Hand-written because this is a
