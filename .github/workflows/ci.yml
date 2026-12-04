@@ -21,7 +21,11 @@ env:
 
 jobs:
   verify:
-    name: Typecheck · Lint · Test
+    # This string is the status check name, and `main` requires it by name in
+    # branch protection. Renaming the job silently renames the check, and the
+    # old name then waits forever for a report that can never come — which is
+    # what a tidier title cost here.
+    name: Lint, typecheck and test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
