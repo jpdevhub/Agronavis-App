@@ -19,7 +19,7 @@ import { EmptyState, Loader, NavScrim } from '@/components/ui';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { CONTENT_MAX_WIDTH, Layout } from '@/constants/layout';
 import { useNotifications } from '@/hooks/useNotifications';
-import { availableCategories, groupAlerts, type Category } from '@/features/alerts/grouping';
+import { categoryChips, groupAlerts, type Category } from '@/features/alerts/grouping';
 
 /** Which icon an alert wears, by the kind of thing it is about. */
 const LOOK: Record<string, keyof typeof MaterialIcons.glyphMap> = {
@@ -145,7 +145,7 @@ export default function AlertsScreen() {
     [notifications, category],
   );
 
-  const chips = useMemo(() => availableCategories(notifications), [notifications]);
+  const chips = useMemo(() => categoryChips(notifications), [notifications]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -289,6 +289,7 @@ const styles = StyleSheet.create({
   },
   filterOn: { backgroundColor: Colors.secondaryContainer },
   filterOff: { borderWidth: 1, borderColor: Colors.outlineVariant },
+  filterEmpty: { opacity: 0.38 },
   filterText: { ...Type.labelLarge, color: Colors.onSurfaceVariant },
   filterTextOn: { ...TypeEmphasized.labelLarge, color: Colors.onSecondaryContainer },
 

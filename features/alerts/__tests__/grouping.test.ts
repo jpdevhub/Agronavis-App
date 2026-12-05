@@ -1,5 +1,5 @@
 import type { AppNotification } from '@agronavis/shared-types';
-import { availableCategories, categoryOf, groupAlerts, needsAction } from '../grouping';
+import { categoryChips, categoryOf, groupAlerts, needsAction } from '../grouping';
 
 const now = new Date(2026, 11, 5, 10, 0);
 const at = (days: number, hour = 9) =>
@@ -127,21 +127,21 @@ describe('groupAlerts', () => {
   });
 });
 
-describe('availableCategories', () => {
-  it('offers no chips when every alert is one kind', () => {
-    const only = [{ type: 'weather_alert' }, { type: 'storm' }];
-    expect(availableCategories(only)).toEqual([]);
+describe('categoryChips', () => {
+  it('keeps every category on screen', () => {
+    const chips = categoryChips([{ type: 'weather_alert' }]);
+    expect(chips.map((c) => c.key)).toEqual(['all', 'alerts', 'crop', 'prices', 'schemes', 'community']);
   });
 
-  it('offers All plus the kinds that are present, in order', () => {
-    const mixed = [{ type: 'weather_alert' }, { type: 'mandi_price' }, { type: 'irrigation' }];
-    expect(availableCategories(mixed).map((c) => c.key)).toEqual(['all', 'alerts', 'crop', 'prices']);
+  it('counts what is behind each one, and zero for the rest', () => {
+    const mixed = [{ type: 'weather_alert' }, { type: 'storm' }, { type: 'irrigation' }];
+    const by = Object.fromEntries(categoryChips(mixed).map((c) => [c.key, c.count]));
+    expect(by).toMatchObject({ all: 3, alerts: 2, crop: 1, prices: 0, schemes: 0, community: 0 });
   });
 
-  it('does not offer a chip for a category the server never writes', () => {
-    const real = [{ type: 'weather_alert' }, { type: 'irrigation' }, { type: 'welcome' }];
-    const keys = availableCategories(real).map((c) => c.key);
-    expect(keys).not.toContain('schemes');
-    expect(keys).not.toContain('community');
+  it('counts an uncategorised type under All only', () => {
+    const chips = categoryChips([{ type: 'welcome' }, { type: 'sahayak' }]);
+    expect(chips.find((c) => c.key === 'all')?.count).toBe(2);
+    expect(chips.filter((c) => c.key !== 'all').every((c) => c.count === 0)).toBe(true);
   });
 });

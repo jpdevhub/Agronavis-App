@@ -130,7 +130,24 @@ export const soilApi = {
     }),
   forField: (fieldId: string) => api.get<SoilHealth | null>(`/soil/field/${fieldId}`),
   history: (fieldId: string) => api.get<SoilHealth[]>(`/soil/field/${fieldId}/history`),
+  /**
+   * A lab test for one field. Every measure is optional — a card that only
+   * lists N, P, K is still worth more than the district estimate it replaces.
+   */
+  recordReading: (fieldId: string, reading: SoilReading) =>
+    api.post<SoilHealth>(`/soil/field/${fieldId}`, reading),
 };
+
+/** The measures the server stores. Anything else on a card has nowhere to go. */
+export interface SoilReading {
+  phLevel?: number;
+  nitrogen?: number;
+  phosphorus?: number;
+  potassium?: number;
+  organicCarbon?: number;
+  moistureLevel?: number;
+  testedDate?: string;
+}
 
 export const weatherApi = {
   byCoords: (lat: number, lon: number) => api.get<WeatherBundle>('/weather', { lat, lon }),

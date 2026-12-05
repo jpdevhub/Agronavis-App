@@ -90,22 +90,22 @@ export function groupAlerts(
 }
 
 /**
- * The chips worth showing: "All", then only the categories the fetched
- * notifications actually contain.
+ * The chip row, with what each one holds.
  *
- * The server writes a handful of types today, so a fixed row of six advertised
- * buckets that mostly open onto "nothing here" — and overflowed the width to
- * say it. A chip now means there is something behind it.
+ * Every category stays on screen — the row is how a farmer learns the app
+ * sorts alerts at all — but a chip with nothing behind it is dimmed and inert
+ * rather than opening onto an empty list.
  */
-export function availableCategories(
+export function categoryChips(
   notifications: { type: string }[],
-): { key: Category; label: string }[] {
-  const present = new Set<Category>();
+): { key: Category; label: string; count: number }[] {
+  const counts = new Map<Category, number>();
   for (const n of notifications) {
     const c = categoryOf(n.type);
-    if (c) present.add(c);
+    if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
   }
-  // Nothing to narrow when one category holds everything.
-  if (present.size < 2) return [];
-  return CATEGORIES.filter((c) => c.key === 'all' || present.has(c.key));
+  return CATEGORIES.map((c) => ({
+    ...c,
+    count: c.key === 'all' ? notifications.length : (counts.get(c.key) ?? 0),
+  }));
 }
