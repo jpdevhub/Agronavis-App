@@ -157,9 +157,12 @@ describe('placeLabel', () => {
     expect(placeLabel('agmarknet_state', 'West Bengal', 'Hooghly')).toBe('West Bengal · all districts');
   });
 
-  it('says a cached figure is cached, district or not', () => {
+  it('says a cached figure is cached, and only names a district it has', () => {
     expect(placeLabel('cache', 'Punjab', 'Ludhiana')).toBe('Ludhiana, Punjab · last synced');
-    expect(placeLabel('cache', 'Punjab', '')).toBe('Punjab · last synced');
+    // The mirror widens to the state when a district has no rows — the feed
+    // files under market towns, so West Bengal has Siliguri but no Kolkata.
+    // The API blanks the district when it widens, and this must follow it.
+    expect(placeLabel('cache', 'West Bengal', '')).toBe('West Bengal · last synced');
   });
 
   it('falls back to the state alone when nothing answered', () => {

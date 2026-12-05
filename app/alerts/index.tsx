@@ -145,7 +145,7 @@ export default function AlertsScreen() {
     [notifications, category],
   );
 
-  const chips = useMemo(() => categoryChips(notifications), [notifications]);
+  const chips = categoryChips();
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -219,26 +219,23 @@ export default function AlertsScreen() {
           {/* By what it is about: a farmer checking prices is not also
               asking about blight. */}
             <View style={[styles.filterWrap, styles.filterRow]}>
-              {chips.map(({ key, label, count }) => {
+              {chips.map(({ key, label }) => {
                 const on = key === category;
-                const empty = count === 0;
                 return (
                   <Pressable
                     key={key}
                     onPress={() => setCategory(key)}
-                    disabled={empty}
                     style={[
                       styles.filter,
                       on ? styles.filterOn : styles.filterOff,
                       on && styles.filterOnPad,
-                      empty && styles.filterEmpty,
                     ]}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: on, disabled: empty }}
+                    accessibilityState={{ selected: on }}
                   >
                     {on && <MaterialIcons name="check" size={18} color={Colors.onSecondaryContainer} />}
                     <Text style={[styles.filterText, on && styles.filterTextOn]} numberOfLines={1}>
-                      {label}{count > 0 && key !== 'all' ? `  ${count}` : ''}
+                      {label}
                     </Text>
                   </Pressable>
                 );
@@ -290,7 +287,7 @@ const styles = StyleSheet.create({
   // and a scroller answers that by cutting the last one off at the edge.
   filterRow: {
     flexDirection: 'row', flexWrap: 'wrap', rowGap: Spacing.sm,
-    paddingBottom: Spacing.md, paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md, paddingBottom: Spacing.md, paddingHorizontal: Spacing.xl,
   },
   filter: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
@@ -302,7 +299,6 @@ const styles = StyleSheet.create({
   filterOnPad: { paddingLeft: 10 },
   filterOn: { backgroundColor: Colors.secondaryContainer },
   filterOff: { borderWidth: 1, borderColor: Colors.outlineVariant },
-  filterEmpty: { opacity: 0.38 },
   filterText: { ...Type.labelLarge, color: Colors.onSurfaceVariant },
   filterTextOn: { ...TypeEmphasized.labelLarge, color: Colors.onSecondaryContainer },
 

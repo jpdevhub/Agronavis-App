@@ -128,20 +128,9 @@ describe('groupAlerts', () => {
 });
 
 describe('categoryChips', () => {
-  it('keeps every category on screen', () => {
-    const chips = categoryChips([{ type: 'weather_alert' }]);
-    expect(chips.map((c) => c.key)).toEqual(['all', 'alerts', 'crop', 'prices', 'schemes', 'community']);
-  });
-
-  it('counts what is behind each one, and zero for the rest', () => {
-    const mixed = [{ type: 'weather_alert' }, { type: 'storm' }, { type: 'irrigation' }];
-    const by = Object.fromEntries(categoryChips(mixed).map((c) => [c.key, c.count]));
-    expect(by).toMatchObject({ all: 3, alerts: 2, crop: 1, prices: 0, schemes: 0, community: 0 });
-  });
-
-  it('counts an uncategorised type under All only', () => {
-    const chips = categoryChips([{ type: 'welcome' }, { type: 'sahayak' }]);
-    expect(chips.find((c) => c.key === 'all')?.count).toBe(2);
-    expect(chips.filter((c) => c.key !== 'all').every((c) => c.count === 0)).toBe(true);
+  it('keeps every category on screen, in order', () => {
+    expect(categoryChips().map((c) => c.key)).toEqual([
+      'all', 'alerts', 'crop', 'prices', 'schemes', 'community',
+    ]);
   });
 });

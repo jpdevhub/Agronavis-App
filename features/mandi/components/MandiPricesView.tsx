@@ -181,6 +181,9 @@ function LeadCard({ quote, source }: { quote: Quote; source: string }) {
 function QuoteRow({ quote }: { quote: Quote }) {
   const tone = quote.direction ? DIRECTION[quote.direction] : null;
   const hasRange = quote.low > 0 && quote.high > 0 && quote.low !== quote.high;
+  // Pooling blanks each row's own district, so the mandi names are the only
+  // thing left that says where the figure was measured.
+  const names = mandiNames(quote.markets, 2);
 
   return (
     <View style={styles.row}>
@@ -194,6 +197,9 @@ function QuoteRow({ quote }: { quote: Quote }) {
           {quote.mandis > 0 ? `${quote.mandis} mandi${quote.mandis === 1 ? '' : 's'}` : 'Reported'}
           {hasRange ? ` · ${rupees(quote.low)}–${rupees(quote.high)}` : ''}
         </Text>
+        {names && (
+          <Text style={styles.rowMarkets} numberOfLines={1}>{names}</Text>
+        )}
       </View>
 
       <View style={styles.rowRight}>
@@ -270,6 +276,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 1 },
   rowCrop: { ...TypeEmphasized.titleSmall, color: Colors.onSurface },
   rowNote: { ...Type.bodySmall, color: Colors.onSurfaceVariant },
+  rowMarkets: { ...Type.bodySmall, color: Colors.outline },
   rowRight: { alignItems: 'flex-end', gap: 3 },
   rowPrice: { ...TypeEmphasized.titleMedium, color: Colors.onSurface },
   rowDelta: { flexDirection: 'row', alignItems: 'center', gap: 2 },

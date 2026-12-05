@@ -38,13 +38,13 @@ export function ForecastStrip({ days }: { days: ForecastDay[] }) {
           >
             <Text style={[styles.name, wet && styles.inkWet]}>{label}</Text>
 
-            {wet ? (
-              <View style={styles.drop}>
-                <MaterialIcons name="water-drop" size={18} color="#ffffff" />
-              </View>
-            ) : (
-              <View style={styles.dropSpacer} />
-            )}
+            <View style={[styles.glyph, wet ? styles.glyphWet : styles.glyphDry]}>
+              <MaterialIcons
+                name={wet ? 'water-drop' : 'wb-sunny'}
+                size={18}
+                color={wet ? '#ffffff' : Colors.onSurfaceVariant}
+              />
+            </View>
 
             <Text style={[styles.high, wet && styles.inkWet]}>{Math.round(day.tempMax)}°</Text>
             <Text style={styles.low}>{Math.round(day.tempMin)}°</Text>
@@ -72,17 +72,23 @@ const styles = StyleSheet.create({
   dayWet: { backgroundColor: WET_GROUND },
   name: { fontSize: 13, lineHeight: 18, fontWeight: '800', color: Colors.onSurface },
   inkWet: { color: WET_INK },
-  drop: {
+  /*
+   * Every day carries a glyph, wet or dry.
+   *
+   * The dry days used to hold an empty 34pt box to keep the cards the same
+   * height as the wet ones. In a dry week that is every card with a hole
+   * punched through it, so the slot says what the day is instead.
+   */
+  glyph: {
     width: 34,
     height: 34,
     borderRadius: Shape.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: WET_INK,
     marginVertical: Spacing.sm,
   },
-  /** Keeps the dry days the same height as the wet ones. */
-  dropSpacer: { height: 34, marginVertical: Spacing.sm },
+  glyphWet: { backgroundColor: WET_INK },
+  glyphDry: { backgroundColor: Colors.surfaceContainerHigh },
   high: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: Colors.onSurface },
   low: { fontSize: 13, lineHeight: 18, color: Colors.onSurfaceVariant },
   rain: { fontSize: 12, lineHeight: 16, color: Colors.onSurfaceVariant, marginTop: 2 },

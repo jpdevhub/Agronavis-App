@@ -90,22 +90,12 @@ export function groupAlerts(
 }
 
 /**
- * The chip row, with what each one holds.
+ * The chip row.
  *
- * Every category stays on screen — the row is how a farmer learns the app
- * sorts alerts at all — but a chip with nothing behind it is dimmed and inert
- * rather than opening onto an empty list.
+ * Every category is shown whether or not anything is behind it today — the row
+ * is how a farmer learns the app sorts alerts at all, and one that comes up
+ * empty says so in the list rather than by being greyed out.
  */
-export function categoryChips(
-  notifications: { type: string }[],
-): { key: Category; label: string; count: number }[] {
-  const counts = new Map<Category, number>();
-  for (const n of notifications) {
-    const c = categoryOf(n.type);
-    if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
-  }
-  return CATEGORIES.map((c) => ({
-    ...c,
-    count: c.key === 'all' ? notifications.length : (counts.get(c.key) ?? 0),
-  }));
+export function categoryChips(): { key: Category; label: string }[] {
+  return CATEGORIES;
 }
