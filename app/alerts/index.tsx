@@ -218,27 +218,33 @@ export default function AlertsScreen() {
         <>
           {/* By what it is about: a farmer checking prices is not also
               asking about blight. */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.filterScroll}
-            contentContainerStyle={styles.filterRow}
-          >
-            {chips.map(({ key, label }) => {
-              const on = key === category;
-              return (
-                <Pressable
-                  key={key}
-                  onPress={() => setCategory(key)}
-                  style={[styles.filter, on ? styles.filterOn : styles.filterOff]}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                >
-                  <Text style={[styles.filterText, on && styles.filterTextOn]}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <View style={styles.filterWrap}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterScroll}
+              contentContainerStyle={styles.filterRow}
+            >
+              {chips.map(({ key, label, count }) => {
+                const on = key === category;
+                const empty = count === 0;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setCategory(key)}
+                    disabled={empty}
+                    style={[styles.filter, on ? styles.filterOn : styles.filterOff, empty && styles.filterEmpty]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on, disabled: empty }}
+                  >
+                    <Text style={[styles.filterText, on && styles.filterTextOn]} numberOfLines={1}>
+                      {label}{count > 0 && key !== 'all' ? `  ${count}` : ''}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
 
           <ScrollView
             contentContainerStyle={[Layout.content, styles.list, { paddingBottom: insets.bottom + Spacing.xxxl }]}
@@ -279,10 +285,10 @@ const styles = StyleSheet.create({
 
   // What it is about
   filterScroll: { flexGrow: 0 },
-  filterRow: {
-    gap: Spacing.sm, paddingBottom: Spacing.md,
-    paddingHorizontal: Spacing.xl, maxWidth: CONTENT_MAX_WIDTH + Spacing.xl * 2,
-  },
+  // The cap goes on a wrapper, never on a horizontal scroller's content
+  // container: capping that is what squeezed six chips into one width.
+  filterWrap: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+  filterRow: { gap: Spacing.sm, paddingBottom: Spacing.md, paddingHorizontal: Spacing.xl },
   filter: {
     height: 36, borderRadius: Shape.medium, paddingHorizontal: 14,
     justifyContent: 'center', flexShrink: 0,
