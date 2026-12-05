@@ -17,6 +17,8 @@ export interface Quote {
   low: number;
   high: number;
   mandis: number;
+  /** Which mandis reported, so the figure can be traced to actual places. */
+  markets: string[];
   /** Set only where the dashboard feed has a day-on-day move for this crop. */
   changePct: number | null;
   direction: 'up' | 'down' | 'stable' | null;
@@ -57,6 +59,7 @@ export function toQuote(
     low: row.minPrice,
     high: row.maxPrice,
     mandis: row.marketsReporting,
+    markets: Array.isArray(row.markets) ? row.markets.filter(Boolean) : [],
     changePct: move ? move.changePct : null,
     direction: move ? move.trend : null,
     grownOn,
@@ -127,4 +130,45 @@ export function sourceNote(source: MandiSource | undefined, mandis: number): str
     default:
       return reported;
   }
+}
+
+/**
+ * Where a figure actually comes from.
+ *
+ * The API tries the district first and falls back to the whole state, but it
+ * echoes the district that was *asked for* either way — only `source` says
+ * which attempt answered. Labelling a state-wide median with the farmer's own
+ * district would put a place on a number that was never measured there, which
+ * is the one thing a price screen must not do.
+ */
+export function placeLabel(
+  source: MandiSource | undefined,
+  state: string,
+  district: string,
+): string {
+  const where = district.trim();
+  switch (source) {
+    case 'agmarknet_district':
+      return where ? `${where}, ${state}` : state;
+    case 'agmarknet_state':
+      return `${state} · all districts`;
+    case 'cache':
+      return where ? `${where}, ${state} · last synced` : `${state} · last synced`;
+    default:
+      return state;
+  }
+}
+
+/**
+ * The mandis behind a pooled figure, for the line under it.
+ *
+ * Named rather than counted because a farmer deciding where to cart a crop
+ * needs the names, and because it is the only district-level detail that
+ * survives pooling — the rows themselves come back with their district blanked.
+ */
+export function mandiNames(markets: string[], max = 3): string | null {
+  const names = markets.filter(Boolean);
+  if (names.length === 0) return null;
+  if (names.length <= max) return names.join(' · ');
+  return `${names.slice(0, max).join(' · ')} +${names.length - max} more`;
 }

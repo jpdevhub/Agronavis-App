@@ -1,5 +1,7 @@
 import type { DashboardPrice, MandiPrice } from '@agronavis/shared-types';
-import { changeInRupees, movesByCommodity, sourceNote, splitQuotes, toQuote } from '../hero';
+import {
+  changeInRupees, mandiNames, movesByCommodity, placeLabel, sourceNote, splitQuotes, toQuote,
+} from '../hero';
 
 function row(partial: Partial<MandiPrice> & { commodity: string }): MandiPrice {
   return {
@@ -141,5 +143,46 @@ describe('sourceNote', () => {
   it('claims no source when none answered', () => {
     expect(sourceNote('none', 0)).toBe('No mandi reported today');
     expect(sourceNote(undefined, 3)).toBe('3 mandis reported today');
+  });
+});
+
+describe('placeLabel', () => {
+  it('names the district when the district is what answered', () => {
+    expect(placeLabel('agmarknet_district', 'West Bengal', 'Hooghly')).toBe('Hooghly, West Bengal');
+  });
+
+  it('does not put the asked-for district on a state-wide median', () => {
+    // The API echoes the requested district even when it fell back to the
+    // state, so a label built from it would claim Hooghly measured this.
+    expect(placeLabel('agmarknet_state', 'West Bengal', 'Hooghly')).toBe('West Bengal · all districts');
+  });
+
+  it('says a cached figure is cached, district or not', () => {
+    expect(placeLabel('cache', 'Punjab', 'Ludhiana')).toBe('Ludhiana, Punjab · last synced');
+    expect(placeLabel('cache', 'Punjab', '')).toBe('Punjab · last synced');
+  });
+
+  it('falls back to the state alone when nothing answered', () => {
+    expect(placeLabel('none', 'Bihar', 'Patna')).toBe('Bihar');
+    expect(placeLabel(undefined, 'Bihar', '')).toBe('Bihar');
+  });
+
+  it('drops a district that is only whitespace', () => {
+    expect(placeLabel('agmarknet_district', 'Assam', '   ')).toBe('Assam');
+  });
+});
+
+describe('mandiNames', () => {
+  it('names them, since a farmer carting a crop needs the name', () => {
+    expect(mandiNames(['Sheoraphuli', 'Tarakeswar'])).toBe('Sheoraphuli · Tarakeswar');
+  });
+
+  it('counts the rest once the line would not fit', () => {
+    expect(mandiNames(['A', 'B', 'C', 'D', 'E'])).toBe('A · B · C +2 more');
+  });
+
+  it('says nothing when the feed named none', () => {
+    expect(mandiNames([])).toBeNull();
+    expect(mandiNames(['', ''])).toBeNull();
   });
 });

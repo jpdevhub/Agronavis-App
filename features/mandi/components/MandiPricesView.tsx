@@ -10,7 +10,9 @@ import { useActiveCrops } from '@/hooks/useActiveCrops';
 import { useMarketPrices } from '@/hooks/useMarketPrices';
 import { EmptyState, Loader } from '@/components/ui';
 import { useMandiSearch } from '../useMandiSearch';
-import { changeInRupees, sourceNote, splitQuotes, type Quote } from '../hero';
+import {
+  changeInRupees, mandiNames, placeLabel, sourceNote, splitQuotes, type Quote,
+} from '../hero';
 import { MandiFilterModal } from './MandiFilterModal';
 
 /**
@@ -58,7 +60,6 @@ export function MandiPricesView() {
     [rows, prices, growing],
   );
 
-  const place = [filter.state, farmer?.district].filter(Boolean);
 
   if (needsLocation) {
     return (
@@ -86,7 +87,7 @@ export function MandiPricesView() {
         <Pressable style={styles.place} onPress={() => setFilterOpen(true)}>
           <View style={styles.placeText}>
             <Text style={styles.placeName} numberOfLines={1}>
-              {farmer?.district ? `${farmer.district}, ${filter.state}` : filter.state}
+                {placeLabel(source, filter.state, filter.district)}
             </Text>
             <Text style={styles.placeTime}>Today, {TIME.format(new Date())}</Text>
           </View>
@@ -97,11 +98,7 @@ export function MandiPricesView() {
           <EmptyState
             icon="storefront"
             title="No rates today"
-            description={
-              place.length
-                ? `No mandi near ${place[0]} has reported yet. Rates usually land by midday.`
-                : 'No mandi has reported yet. Rates usually land by midday.'
-            }
+            description={`No mandi in ${filter.district || filter.state} has reported yet. Rates usually land by midday.`}
           />
         ) : (
           <>
@@ -134,6 +131,7 @@ export function MandiPricesView() {
 /** The crop the farmer came to check, at the size that answers it in one look. */
 function LeadCard({ quote, source }: { quote: Quote; source: string }) {
   const delta = changeInRupees(quote);
+  const names = mandiNames(quote.markets);
   const tone = quote.direction ? DIRECTION[quote.direction] : null;
   const hasRange = quote.low > 0 && quote.high > 0 && quote.low !== quote.high;
 
@@ -173,6 +171,9 @@ function LeadCard({ quote, source }: { quote: Quote; source: string }) {
       )}
 
       <Text style={styles.leadSource} numberOfLines={2}>{source}</Text>
+      {names && (
+        <Text style={styles.leadMarkets} numberOfLines={2}>{names}</Text>
+      )}
     </View>
   );
 }
@@ -249,6 +250,7 @@ const styles = StyleSheet.create({
   rangeValue: { ...TypeEmphasized.titleMedium, color: Colors.onSurface },
 
   leadSource: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: Spacing.md },
+  leadMarkets: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: 2 },
 
   sectionTitle: { ...TypeEmphasized.titleMedium, color: Colors.onSurface, marginTop: Spacing.md },
   list: { gap: Spacing.xs },
