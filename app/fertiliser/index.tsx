@@ -1,11 +1,15 @@
 import { Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Layout } from '@/constants/layout';
+import { useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useFertiliserPlan } from '@/hooks/useFertiliserPlan';
+import { buildSchedule, currentDose } from '@/features/fertiliser/schedule';
+import { useDoneDoses } from '@/features/fertiliser/useDoneDoses';
+import { DoseCard } from '@/features/fertiliser/DoseCard';
 import { useFarmStore } from '@/store/useFarmStore';
 import { EmptyState, Loader, ScreenError } from '@/components/ui';
 
@@ -19,10 +23,34 @@ import { EmptyState, Loader, ScreenError } from '@/components/ui';
  */
 export default function FertiliserScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const goBack = useGoBack();
   const activeFieldId = useFarmStore((s) => s.activeFieldId);
   const { data, unprofiled, isLoading, isError, refetch } = useFertiliserPlan(activeFieldId);
+  const { done, toggle } = useDoneDoses();
   const [refreshing, setRefreshing] = useState(false);
+
+  /**
+   * The season laid out, rather than one total.
+   *
+   * A farmer does not buy and spread the whole plan in one go, and doing so
+   * is the mistake the total invites: nitrogen applied at sowing is largely
+   * gone by the time the crop can use it.
+   */
+  const schedule = useMemo(
+    () =>
+      data
+        ? buildSchedule({
+            plan: data.plan,
+            sownOn: data.sownOn,
+            fieldId: data.fieldId,
+            cropName: data.crop.name,
+            doneIds: done,
+          })
+        : [],
+    [data, done],
+  );
+  const next = useMemo(() => currentDose(schedule), [schedule]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -78,7 +106,46 @@ export default function FertiliserScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
           }
         >
-          <Text style={styles.section}>Buy this</Text>
+          {/* What is owed now, before the season it belongs to. A farmer
+              opening this screen is asking about today. */}
+          {next ? (
+            <View style={styles.due}>
+              <Text style={styles.dueEyebrow} numberOfLines={1}>
+                {next.status === 'today'
+                  ? 'DUE TODAY'
+                  : next.status === 'due'
+                    ? 'OVERDUE'
+                    : 'NEXT'}{' '}
+                · {next.label.toUpperCase()}
+              </Text>
+              {next.products.map((product) => (
+                <View key={product.name} style={styles.dueRow}>
+                  <Text style={styles.dueBags}>{product.bags}</Text>
+                  <View style={styles.dueText}>
+                    <Text style={styles.dueName}>{product.name}</Text>
+                    <Text style={styles.dueKg}>{product.kg} kg</Text>
+                  </View>
+                </View>
+              ))}
+              <Pressable
+                style={styles.dealerBtn}
+                onPress={() => router.push('/fertiliser/dealer' as never)}
+                accessibilityRole="button"
+              >
+                <MaterialIcons name="storefront" size={18} color={Colors.onPrimary} />
+                <Text style={styles.dealerText}>Dealer list</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          <Text style={styles.section}>This season · {schedule.length} doses</Text>
+          <View style={styles.doses}>
+            {schedule.map((dose) => (
+              <DoseCard key={dose.id} dose={dose} onToggle={() => toggle(dose.id)} />
+            ))}
+          </View>
+
+          <Text style={styles.section}>The whole season</Text>
           {data.plan.products.map((p) => (
             <View key={p.name} style={styles.product}>
               <View style={styles.productTop}>
@@ -141,6 +208,25 @@ const styles = StyleSheet.create({
   subtitle: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: 1 },
 
   scroll: { paddingHorizontal: Spacing.xl, gap: Spacing.sm },
+
+  // What is owed now
+  due: {
+    backgroundColor: Colors.primaryFixed, borderRadius: Shape.extraLarge,
+    padding: Spacing.lg, gap: Spacing.sm, marginTop: Spacing.sm,
+  },
+  dueEyebrow: { ...TypeEmphasized.labelSmall, color: Colors.onPrimaryFixedVariant, letterSpacing: 1 },
+  dueRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.md },
+  dueBags: { ...TypeEmphasized.displaySmall, color: Colors.onPrimaryFixed },
+  dueText: { flex: 1, minWidth: 0 },
+  dueName: { ...TypeEmphasized.titleMedium, color: Colors.onPrimaryFixed },
+  dueKg: { ...Type.bodySmall, color: Colors.onPrimaryFixedVariant },
+  dealerBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    minHeight: 48, borderRadius: Shape.full, backgroundColor: Colors.primary,
+  },
+  dealerText: { ...TypeEmphasized.labelLarge, color: Colors.onPrimary },
+
+  doses: { gap: Spacing.sm },
   section: {
     ...TypeEmphasized.titleSmall, color: Colors.onSurfaceVariant,
     marginTop: Spacing.lg, marginBottom: Spacing.xs,

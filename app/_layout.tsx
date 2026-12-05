@@ -321,7 +321,8 @@ function AppShell() {
         <JsStack.Screen name="sahayak" options={Transition.fromRight} />
         <JsStack.Screen name="weather-report" options={Transition.fromRight} />
         <JsStack.Screen name="soil-report" options={Transition.fromRight} />
-        <JsStack.Screen name="fertiliser" options={Transition.fromRight} />
+        <JsStack.Screen name="fertiliser/index" options={Transition.fromRight} />
+        <JsStack.Screen name="fertiliser/dealer" options={Transition.fromBottom} />
         <JsStack.Screen name="legal/terms" options={Transition.fromBottom} />
         <JsStack.Screen name="legal/privacy" options={Transition.fromBottom} />
         <JsStack.Screen name="legal/security" options={Transition.fromBottom} />
