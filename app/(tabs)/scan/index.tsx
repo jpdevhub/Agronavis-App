@@ -63,6 +63,7 @@ export default function ScanScreen() {
    * down when the screen is left and when the app goes to the background, not
    * only when the tab changes.
    */
+  const [cropBarHeight, setCropBarHeight] = useState(CROP_BAR_HEIGHT);
   const [isFocused, setIsFocused] = useState(false);
   const [isForeground, setIsForeground] = useState(true);
 
@@ -301,12 +302,11 @@ export default function ScanScreen() {
           accuracy there is — early blight on potato and on tomato are
           different answers to the same photograph.
         */}
-        <View style={styles.cropBar}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.cropRow}
-          >
+        <View
+          style={styles.cropBar}
+          onLayout={(e) => setCropBarHeight(e.nativeEvent.layout.height)}
+        >
+          <View style={styles.cropRow}>
             {CROPS.map((name) => {
               const on = name === crop;
               return (
@@ -322,10 +322,10 @@ export default function ScanScreen() {
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </View>
         </View>
 
-        <View style={styles.frameWrap}>
+        <View style={[styles.frameWrap, { top: CROP_BAR_TOP + cropBarHeight + 12 }]}>
           <View style={styles.cornerTL} />
           <View style={styles.cornerTR} />
           <View style={styles.cornerBL} />
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
 
   // Crop picker
   cropBar: { position: 'absolute', left: 0, right: 0, top: CROP_BAR_TOP },
-  cropRow: { paddingHorizontal: 16 },
+  cropRow: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, paddingHorizontal: 16 },
   cropChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     height: CROP_BAR_HEIGHT, borderRadius: 12, paddingHorizontal: 14,
@@ -467,14 +467,15 @@ const styles = StyleSheet.create({
 
   frameWrap: {
     position: 'absolute',
-    top: CROP_BAR_TOP + CROP_BAR_HEIGHT + 12,
-    left: 0, right: 0, bottom: 0,
+    // `top` is set inline from the measured crop bar. The bottom clears the
+    // hint and the shutter, which the corners were being drawn behind.
+    left: 0, right: 0, bottom: '30%',
     alignItems: 'center', justifyContent: 'center',
   },
-  cornerTL:  { position: 'absolute', top: '20%', left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
-  cornerTR:  { position: 'absolute', top: '20%', right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
-  cornerBL:  { position: 'absolute', bottom: '28%', left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
-  cornerBR:  { position: 'absolute', bottom: '28%', right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
+  cornerTL:  { position: 'absolute', top: 0, left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
+  cornerTR:  { position: 'absolute', top: 0, right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
+  cornerBL:  { position: 'absolute', bottom: 0, left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
+  cornerBR:  { position: 'absolute', bottom: 0, right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
 
   hintWrap:  { position: 'absolute', bottom: '22%', left: 0, right: 0, alignItems: 'center' },
   hintText: {
