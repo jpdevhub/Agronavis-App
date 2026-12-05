@@ -1,269 +1,235 @@
+import { useCallback, useMemo, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, StatusBar, RefreshControl,
+  Image, Pressable, RefreshControl, ScrollView,
+  StatusBar, StyleSheet, Text, View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { isPlausibleField } from '@/constants/field';
-import { useTabBarHeight } from '@/hooks/useTabBarHeight';
-import { useEffect, useMemo, useState, useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
-import type { Farm, FarmField } from '@agronavis/shared-types';
-import { Colors, Elevation, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
+import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Layout } from '@/constants/layout';
-import { farmApi } from '@/services/endpoints';
-import { useAuthStore } from '@/store/useAuthStore';
-import { Avatar, Loader } from '@/components/ui';
+import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { useFarmer } from '@/hooks/useFarmer';
-import { useDeleteField } from '@/hooks/useFarmFields';
+import { useFarmFields } from '@/hooks/useFarmFields';
+import { useActiveCrops } from '@/hooks/useActiveCrops';
+import { useFarmFires } from '@/hooks/useFires';
+import { useNdvi } from '@/hooks/useSatellite';
 import { useFarmStore } from '@/store/useFarmStore';
-import { confirmAction } from '@/utils/alert';
+import { fireWatchState, vigourState } from '@/features/insight/cardState';
+import { staticSatelliteUrl } from '@/features/insight/staticMap';
+import { Avatar, ButtonGroup, EmptyState, Loader, SectionHead } from '@/components/ui';
+import { FieldRow, type FieldHealth } from '@/components/farm/FieldRow';
+import { SummaryRow } from '@/components/farm/SummaryRow';
 
-type FarmWithFields = Farm & { fields: FarmField[] };
-
+/**
+ * The holding at a glance: what it looks like from above, which plots need
+ * attention, and the two readings that change daily.
+ *
+ * Fields, not farms. The old screen grouped plots under the farm record they
+ * belong to, which is how the database thinks and not how a farmer does —
+ * most have one farm and several fields, so every plot sat under one heading
+ * that said nothing.
+ */
 export default function MyFarmsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const tabBarHeight = useTabBarHeight();
-  const user = useAuthStore((s) => s.user);
-  const { activeFieldId, setActiveField, clearActiveField } = useFarmStore();
   const [refreshing, setRefreshing] = useState(false);
-  const deleteField = useDeleteField();
+
   const { data: farmer } = useFarmer();
+  const { data: fields, isLoading, refetch } = useFarmFields();
+  const { byField: cropByField } = useActiveCrops();
+  const { activeFieldId, setActiveField } = useFarmStore();
 
-  const farmsQuery = useQuery({
-    queryKey: ['farms', user?.id],
-    queryFn: farmApi.list,
-    enabled: !!user?.id,
-  });
-  const fieldsQuery = useQuery({
-    queryKey: ['fields', user?.id],
-    queryFn: farmApi.listFields,
-    enabled: !!user?.id,
-  });
+  const ndvi = useNdvi();
+  const fires = useFarmFires();
 
-  const loading = farmsQuery.isLoading || fieldsQuery.isLoading;
-  const error = farmsQuery.error ?? fieldsQuery.error;
-
-  const farms = useMemo<FarmWithFields[]>(() => {
-    const byFarm = new Map<string, FarmField[]>();
-    for (const field of fieldsQuery.data ?? []) {
-      const list = byFarm.get(field.farmId);
-      if (list) list.push(field);
-      else byFarm.set(field.farmId, [field]);
-    }
-    return (farmsQuery.data ?? []).map((farm) => ({ ...farm, fields: byFarm.get(farm.id) ?? [] }));
-  }, [farmsQuery.data, fieldsQuery.data]);
-
-  const refetch = useCallback(async () => {
-    setRefreshing(true);
-    await Promise.all([farmsQuery.refetch(), fieldsQuery.refetch()]);
-    setRefreshing(false);
-  }, [farmsQuery, fieldsQuery]);
-
-  // Auto-select the first field once, so the dashboard has something to show.
-  useEffect(() => {
-    if (activeFieldId || farms.length === 0) return;
-    const first = farms.find((f) => f.fields.length > 0);
-    if (first) setActiveField(first.fields[0].id, first.id);
-  }, [farms, activeFieldId, setActiveField]);
-
-  function removeField(id: string, name: string) {
-    confirmAction(
-      'Delete field',
-      `Remove "${name}" and its mapped boundary? This cannot be undone.`,
-      'Delete',
-      () => deleteField.mutate(id),
-    );
-  }
-
-  const totalFields = farms.reduce((s, f) => s + f.fields.length, 0);
-  // Boundaries traced on a zoomed-out map would otherwise dominate the total.
-  const totalAcres = farms.reduce(
-    (s, f) => s + f.fields.filter((ff) => isPlausibleField(ff.areaAcres)).reduce((a, ff) => a + ff.areaAcres, 0),
-    0,
+  const list = useMemo(() => fields ?? [], [fields]);
+  const totalAcres = useMemo(
+    () => list.reduce((sum, f) => sum + (f.areaAcres ?? 0), 0),
+    [list],
   );
+
+  /** The field the hero card is about: the chosen one, else the first. */
+  const hero = useMemo(
+    () => list.find((f) => f.id === activeFieldId) ?? list[0] ?? null,
+    [list, activeFieldId],
+  );
+
+  const vigour = vigourState({
+    hasField: Boolean(hero),
+    isLoading: ndvi.isLoading,
+    available: ndvi.available,
+    latest: ndvi.latest,
+    change: ndvi.change,
+  });
+
+  const fire = fireWatchState({
+    hasField: Boolean(hero),
+    isLoading: fires.isLoading,
+    mapped: fires.report?.mapped,
+    live: fires.live,
+    fires: fires.fires,
+    upwindCount: fires.upwindCount,
+    activeCount: fires.activeCount,
+  });
+
+  const heroMap = staticSatelliteUrl(ndvi.bounds, 640, 360);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    void refetch();
+    setTimeout(() => setRefreshing(false), 700);
+  }, [refetch]);
+
+  /** What the chip on a field says, and in which colour. */
+  function healthOf(fieldId: string): { health: FieldHealth; label: string | null } {
+    if (fieldId !== hero?.id || vigour.kind !== 'ready' || !vigour.band) {
+      return { health: 'unknown', label: null };
+    }
+    if (vigour.band === 'Bare' || vigour.band === 'Not crop') {
+      return { health: 'alert', label: vigour.band };
+    }
+    if (vigour.band === 'Sparse') return { health: 'watch', label: vigour.band };
+    return { health: 'healthy', label: vigour.band };
+  }
 
   return (
     <View style={styles.root}>
       <StatusBar barStyle="dark-content" />
 
-      <View style={[styles.topBar, { paddingTop: insets.top + 12 }]}>
-        <View>
-          <Text style={styles.logo}>My Farms</Text>
-          {!loading && (
-            <Text style={styles.topSub}>
-              {totalFields} field{totalFields !== 1 ? 's' : ''} · {totalAcres.toFixed(1)} acres
-            </Text>
-          )}
-        </View>
-        <TouchableOpacity onPress={() => router.push('/profile' as any)} activeOpacity={0.85}>
-          <Avatar uri={farmer?.avatarUrl} name={farmer?.fullName} size={40} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.subNav}>
-        {[
-          { label: 'Overview', icon: 'home',   route: '/(tabs)/farm' },
-          { label: 'Map',      icon: 'map',    route: '/(tabs)/farm/map' },
-          { label: 'Fields',   icon: 'layers', route: '/(tabs)/farm/fields' },
-        ].map(({ label, icon, route }) => (
-          <TouchableOpacity
-            key={label}
-            style={[styles.subNavBtn, route === '/(tabs)/farm' && styles.subNavBtnActive]}
-            onPress={() => router.push(route as any)}
-            activeOpacity={0.8}
-          >
-            <MaterialIcons
-              name={icon as any}
-              size={18}
-              color={route === '/(tabs)/farm' ? Colors.primary : Colors.onSurfaceVariant}
-            />
-            <Text style={[styles.subNavLabel, route === '/(tabs)/farm' && styles.subNavLabelActive]}>
-              {label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {loading ? (
-        <View style={styles.center}>
-          <Loader size={48} />
-          <Text style={styles.loadingText}>Loading your farms…</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <MaterialIcons name="cloud-off" size={48} color={Colors.outline} />
-          <Text style={styles.errorText}>{(error as Error).message}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={refetch}>
-            <Text style={styles.retryText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : farms.length === 0 ? (
-        <View style={styles.center}>
-          <MaterialIcons name="agriculture" size={64} color={Colors.primaryFixed} />
-          <Text style={styles.emptyTitle}>No farms yet</Text>
-          <Text style={styles.emptyText}>
-            Tap Map New Field to draw your first farm boundary on the satellite map.
+      <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
+        <View style={styles.headerText}>
+          <Text style={styles.title} numberOfLines={1}>My Farms</Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {list.length} field{list.length === 1 ? '' : 's'} · {totalAcres.toFixed(1)} acres
           </Text>
-          <TouchableOpacity
-            style={styles.emptyBtn}
-            onPress={() => router.push('/(tabs)/farm/map' as any)}
-            activeOpacity={0.88}
-          >
-            <MaterialIcons name="add-location-alt" size={20} color="#fff" />
-            <Text style={styles.emptyBtnText}>Map New Field</Text>
-          </TouchableOpacity>
         </View>
+        <Pressable onPress={() => router.push('/profile' as never)} accessibilityLabel="Profile">
+          <Avatar uri={farmer?.avatarUrl} name={farmer?.fullName} size={40} />
+        </Pressable>
+      </View>
+
+      <View style={styles.segments}>
+        <ButtonGroup
+          options={[
+            { value: 'overview', label: 'Overview' },
+            { value: 'map', label: 'Map' },
+            { value: 'fields', label: 'Fields' },
+          ]}
+          value="overview"
+          onChange={(v) => {
+            if (v === 'map') router.push('/(tabs)/farm/map' as never);
+            if (v === 'fields') router.push('/(tabs)/farm/fields' as never);
+          }}
+        />
+      </View>
+
+      {isLoading ? (
+        <View style={styles.centre}><Loader size={48} /></View>
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon="agriculture"
+          title="No fields yet"
+          description="Draw your first boundary on the satellite map and everything else follows from it."
+          actionLabel="Map a field"
+          onAction={() => router.push('/(tabs)/farm/map' as never)}
+        />
       ) : (
         <ScrollView
-          contentContainerStyle={[Layout.content, styles.scroll]}
+          contentContainerStyle={[
+            Layout.content,
+            styles.scroll,
+            { paddingBottom: tabBarHeight + Spacing.xl },
+          ]}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refetch} colors={[Colors.primary]} />}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
+          }
         >
-          {farms.map((farm) => (
-            <View key={farm.id} style={styles.farmSection}>
-              <View style={styles.farmHeader}>
-                <View style={styles.farmIconWrap}>
-                  <MaterialIcons name="agriculture" size={22} color={Colors.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.farmName}>{farm.name}</Text>
-                  <Text style={styles.farmMeta}>
-                    {farm.fields.length} field{farm.fields.length !== 1 ? 's' : ''}
-                  </Text>
-                </View>
+          {/* The holding from above. The badge says what the satellite made of
+              it, because that is the question the picture raises. */}
+          <Pressable
+            style={styles.hero}
+            onPress={() => router.push('/crop-health' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Crop health"
+          >
+            {heroMap ? (
+              <Image source={{ uri: heroMap }} style={styles.heroImage} />
+            ) : (
+              <View style={[styles.heroImage, styles.heroFallback]}>
+                <MaterialIcons name="satellite-alt" size={40} color={Colors.outlineVariant} />
               </View>
-
-              {farm.fields.length === 0 ? (
-                <View style={styles.noFieldsCard}>
-                  <Text style={styles.noFieldsText}>No fields mapped yet.</Text>
-                </View>
-              ) : (
-                farm.fields.map((field) => {
-                  const isActive = activeFieldId === field.id;
-                  return (
-                    <TouchableOpacity
-                      key={field.id}
-                      style={[styles.fieldCard, isActive && styles.fieldCardActive]}
-                      onPress={() => (isActive ? clearActiveField() : setActiveField(field.id, farm.id))}
-                      activeOpacity={0.85}
-                    >
-                      <View style={styles.fieldCardLeft}>
-                        <View style={[styles.fieldIconWrap, isActive && styles.fieldIconActive]}>
-                          <MaterialIcons
-                            name="crop-free"
-                            size={20}
-                            color={isActive ? Colors.onPrimary : Colors.primary}
-                          />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.fieldName, isActive && styles.fieldNameActive]}>
-                            {field.name}
-                          </Text>
-                          {isPlausibleField(field.areaAcres) ? (
-                            <Text style={styles.fieldMeta}>
-                              {field.areaAcres.toFixed(2)} acres
-                              {field.centerLatitude !== null
-                                ? ` · ${field.centerLatitude.toFixed(4)}°N`
-                                : ''}
-                            </Text>
-                          ) : (
-                            <View style={styles.remapRow}>
-                              <MaterialIcons name="error-outline" size={13} color={Colors.error} />
-                              <Text style={styles.remapText}>Boundary looks wrong — remap this field</Text>
-                            </View>
-                          )}
-                        </View>
-                      </View>
-
-                      <View style={styles.fieldCardRight}>
-                        {isActive && (
-                          <View style={styles.activeBadge}>
-                            <Text style={styles.activeBadgeText}>Active</Text>
-                          </View>
-                        )}
-                        <TouchableOpacity
-                          onPress={() => removeField(field.id, field.name)}
-                          style={styles.deleteBtn}
-                          hitSlop={8}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Delete ${field.name}`}
-                        >
-                          <MaterialIcons name="delete-outline" size={20} color={Colors.error} />
-                        </TouchableOpacity>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })
-              )}
+            )}
+            <View style={styles.heroScrim} />
+            {vigour.kind === 'ready' && vigour.band ? (
+              <View style={styles.heroBadge}>
+                <Text style={styles.heroBadgeText}>Crop health · {vigour.band}</Text>
+              </View>
+            ) : null}
+            <View style={styles.heroFoot}>
+              <Text style={styles.heroName} numberOfLines={1}>{hero?.name ?? 'Your field'}</Text>
+              <View style={styles.heroLink}>
+                <Text style={styles.heroLinkText}>Open map</Text>
+                <MaterialIcons name="arrow-forward" size={16} color={Colors.onPrimary} />
+              </View>
             </View>
-          ))}
+          </Pressable>
 
-          {/*
-            At the end of the list rather than floating over it. A floating
-            button has to be placed around the tab bar and the Sahayak pill,
-            and it lost that argument twice — landing on top of one or the
-            other. Sitting where the list ends it cannot collide with
-            anything, and it reads as the next item: the fields, then the way
-            to add one more. The empty state has carried its own copy all
-            along, which is the same idea.
-          */}
-          {!loading && farms.length > 0 && (
-            <TouchableOpacity
-              style={styles.addField}
-              onPress={() => router.push('/(tabs)/farm/map' as any)}
-              activeOpacity={0.9}
-              accessibilityRole="button"
-              accessibilityLabel="Map a new field"
-            >
-              <MaterialIcons name="add-location-alt" size={22} color={Colors.onPrimary} />
-              <Text style={styles.addFieldLabel}>Map New Field</Text>
-            </TouchableOpacity>
-          )}
+          <SectionHead
+            title="Your fields"
+            actionLabel="See all"
+            onAction={() => router.push('/(tabs)/farm/fields' as never)}
+          />
 
-          <View style={{ height: tabBarHeight }} />
+          <View style={styles.list}>
+            {list.map((field) => {
+              const { health, label } = healthOf(field.id);
+              return (
+                <FieldRow
+                  key={field.id}
+                  name={field.name}
+                  areaAcres={field.areaAcres}
+                  crop={cropByField[field.id] ?? null}
+                  health={health}
+                  healthLabel={label}
+                  bounds={field.id === hero?.id ? ndvi.bounds : null}
+                  onPress={() => {
+                    setActiveField(field.id, field.farmId);
+                    router.push('/crop-health' as never);
+                  }}
+                />
+              );
+            })}
+          </View>
+
+          <SectionHead title="Today" aside="this field" />
+
+          <View style={styles.list}>
+            <SummaryRow
+              shape="sunny"
+              tint={fire.tone === 'upwind' ? Colors.error : Colors.tertiaryContainer}
+              title="Fire watch"
+              value={
+                fire.kind !== 'ready'
+                  ? 'Checking the sky'
+                  : fire.fireCount === 0
+                    ? 'No fires within 150 km'
+                    : fire.upwindCount > 0
+                      ? `${fire.upwindCount} upwind of you`
+                      : `${fire.fireCount} nearby, none upwind`
+              }
+              onPress={() => router.push('/fires' as never)}
+            />
+            <SummaryRow
+              shape="clover"
+              tint={Colors.primaryFixed}
+              title="Root zone"
+              value="Soil water and what it means"
+              onPress={() => router.push('/root-zone' as never)}
+            />
+          </View>
         </ScrollView>
       )}
     </View>
@@ -272,115 +238,43 @@ export default function MyFarmsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.surface },
+  centre: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
-  topBar: {
+  header: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    paddingHorizontal: Spacing.xl, paddingBottom: Spacing.sm,
+  },
+  headerText: { flex: 1, minWidth: 0 },
+  title: { ...TypeEmphasized.headlineSmall, color: Colors.onSurface },
+  subtitle: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: 1 },
+
+  segments: { paddingHorizontal: Spacing.xl, paddingBottom: Spacing.md },
+
+  scroll: { paddingHorizontal: Spacing.xl, gap: Spacing.md },
+  list: { gap: Spacing.sm },
+
+  hero: {
+    height: 180, borderRadius: Shape.extraLarge, overflow: 'hidden',
+    backgroundColor: Colors.surfaceContainerHigh, justifyContent: 'flex-end',
+  },
+  heroImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  heroFallback: { alignItems: 'center', justifyContent: 'center' },
+  // The picture is busy; the label needs a floor to sit on.
+  heroScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.28)',
+  },
+  heroBadge: {
+    position: 'absolute', top: Spacing.md, left: Spacing.md,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: Shape.full, paddingHorizontal: Spacing.md, paddingVertical: 4,
+  },
+  heroBadgeText: { ...TypeEmphasized.labelMedium, color: Colors.onSurface },
+  heroFoot: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: Colors.surface,
-    ...Elevation.level1,
+    gap: Spacing.md, padding: Spacing.lg,
   },
-  logo:    { ...TypeEmphasized.headlineSmall, color: Colors.onSurface },
-  topSub:  { ...Type.labelMedium, color: Colors.onSurfaceVariant, marginTop: 2 },
-  notifBtn:{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-
-  subNav: {
-    flexDirection: 'row', backgroundColor: Colors.surfaceContainerLow,
-    paddingVertical: 10, paddingHorizontal: 8,
-    borderBottomWidth: 1, borderBottomColor: Colors.outlineVariant,
-  },
-  subNavBtn:       { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 },
-  subNavBtnActive: { borderBottomWidth: 2, borderBottomColor: Colors.primary },
-  subNavLabel:     { ...TypeEmphasized.labelSmall, color: Colors.onSurfaceVariant },
-  subNavLabelActive: { color: Colors.primary },
-
-  center: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
-    gap: 12, paddingHorizontal: 40,
-  },
-  loadingText: { ...Type.labelLarge, color: Colors.onSurfaceVariant },
-  errorText:   { ...Type.bodyMedium, color: Colors.onSurfaceVariant, textAlign: 'center' },
-  retryBtn:    { backgroundColor: Colors.primaryFixed, borderRadius: Radii.lg, paddingHorizontal: 24, paddingVertical: 10 },
-  retryText:   { ...TypeEmphasized.labelLarge, color: Colors.primary },
-
-  emptyTitle:  { ...TypeEmphasized.titleLarge, color: Colors.onSurface, textAlign: 'center' },
-  emptyText:   { ...Type.bodyMedium, color: Colors.onSurfaceVariant, textAlign: 'center' },
-  emptyBtn: {
-    marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingHorizontal: 22, paddingVertical: 14, borderRadius: Radii.xl,
-    backgroundColor: Colors.primary,
-  },
-  emptyBtnText:{ ...TypeEmphasized.titleSmall, color: Colors.onPrimary },
-
-  scroll: { paddingHorizontal: 16, paddingTop: 16, gap: 20 },
-
-  farmSection: { gap: 10 },
-  farmHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    paddingVertical: 6,
-  },
-  farmIconWrap: {
-    width: 42, height: 42, borderRadius: Shape.large,
-    backgroundColor: Colors.primaryFixed,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  farmName: { ...TypeEmphasized.titleMedium, color: Colors.onSurface },
-  farmMeta: { ...Type.labelMedium, color: Colors.onSurfaceVariant, marginTop: 1 },
-
-  noFieldsCard: {
-    backgroundColor: Colors.surfaceContainerLow,
-    borderRadius: Radii.xl, padding: 20, alignItems: 'center',
-  },
-  noFieldsText: { ...Type.bodySmall, color: Colors.onSurfaceVariant },
-
-  fieldCard: {
-    backgroundColor: Colors.surfaceContainerLowest,
-    borderRadius: Radii.xl,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1.5,
-    borderColor: Colors.outlineVariant,
-    ...Elevation.level1,
-  },
-  fieldCardActive: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primaryFixed,
-  },
-  fieldCardLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  fieldCardRight:{ flexDirection: 'row', alignItems: 'center', gap: 8 },
-  deleteBtn:     { width: 36, height: 36, borderRadius: Shape.full, alignItems: 'center', justifyContent: 'center' },
-
-  fieldIconWrap: {
-    width: 40, height: 40, borderRadius: Shape.medium,
-    backgroundColor: Colors.primaryFixed,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  fieldIconActive: { backgroundColor: Colors.primary },
-
-  fieldName:       { ...TypeEmphasized.titleSmall, color: Colors.onSurface },
-  fieldNameActive: { color: Colors.primary },
-  fieldMeta:       { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: 2 },
-  remapRow:        { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  remapText:       { ...Type.bodySmall, color: Colors.error },
-
-  activeBadge: {
-    backgroundColor: Colors.primary,
-    borderRadius: Radii.full,
-    paddingHorizontal: 10, paddingVertical: 3,
-  },
-  activeBadgeText: { ...TypeEmphasized.labelSmall, color: Colors.onPrimary },
-
-  addField: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: Spacing.sm,
-    marginTop: Spacing.sm,
-    paddingVertical: Spacing.lg, paddingHorizontal: Spacing.xl,
-    // Same radius as the cards above it, so it reads as the last row of the
-    // list rather than something laid on top.
-    borderRadius: Shape.extraLarge,
-    backgroundColor: Colors.primary,
-    ...Elevation.level1,
-  },
-  addFieldLabel: { ...TypeEmphasized.titleSmall, color: Colors.onPrimary },
+  heroName: { ...TypeEmphasized.titleLarge, color: Colors.onPrimary, flexShrink: 1 },
+  heroLink: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
+  heroLinkText: { ...TypeEmphasized.labelLarge, color: Colors.onPrimary },
 });
