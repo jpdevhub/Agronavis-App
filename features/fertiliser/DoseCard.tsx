@@ -13,12 +13,47 @@ import type { Dose } from './schedule';
 
 const DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 
-export function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: () => void }) {
+/**
+ * A colour per nutrient, so the three bags are told apart at a glance.
+ *
+ * Nitrogen green, phosphorus amber, potash red: the same order a farmer sees
+ * them written on the scheme's own card.
+ */
+const CHIP: { test: RegExp; bg: string; fg: string }[] = [
+  { test: /urea/i, bg: '#8CF3C0', fg: '#00513A' },
+  { test: /dap|phosph/i, bg: '#FFDF9E', fg: '#5C4200' },
+  { test: /potash|mop|k₂o/i, bg: '#FFDAD6', fg: '#410002' },
+];
+
+function chipTone(name: string) {
+  return CHIP.find((c) => c.test.test(name)) ?? { bg: '#E9DCC9', fg: '#2A1F00' };
+}
+
+export function DoseCard({
+  dose,
+  last,
+  onToggle,
+}: {
+  dose: Dose;
+  /** No rail below the final dose — the season ends there. */
+  last?: boolean;
+  onToggle: () => void;
+}) {
   const done = dose.status === 'done';
   const now = dose.status === 'today' || dose.status === 'due';
 
   return (
-    <View style={[styles.card, now && styles.cardNow, done && styles.cardDone]}>
+    <View style={styles.row}>
+      {/* The rail, so three doses read as one season rather than three
+          unrelated cards. */}
+      <View style={styles.rail}>
+        <View style={[styles.dot, done && styles.dotDone, now && styles.dotNow]}>
+          {done ? <MaterialIcons name="check" size={14} color={Colors.onPrimary} /> : null}
+        </View>
+        {!last ? <View style={styles.line} /> : null}
+      </View>
+
+      <View style={[styles.card, now && styles.cardNow, done && styles.cardDone]}>
       <View style={styles.head}>
         <Text style={styles.eyebrow} numberOfLines={1}>
           {dose.day === 0 ? 'AT SOWING' : `DAY ${dose.day}`} · {DATE.format(dose.date).toUpperCase()}
@@ -41,21 +76,39 @@ export function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: () => void 
       <Text style={styles.label}>{dose.label}</Text>
 
       <View style={styles.products}>
-        {dose.products.map((product) => (
-          <View key={product.name} style={styles.product}>
-            <Text style={styles.bags}>{product.bags}</Text>
-            <Text style={styles.productName} numberOfLines={1}>{product.name}</Text>
-          </View>
-        ))}
+        {dose.products.map((product) => {
+          const tone = chipTone(product.name);
+          return (
+            <View key={product.name} style={[styles.product, { backgroundColor: tone.bg }]}>
+              <Text style={[styles.bags, { color: tone.fg }]}>{product.bags}</Text>
+              <Text style={[styles.productName, { color: tone.fg }]} numberOfLines={1}>
+                {product.name}
+              </Text>
+            </View>
+          );
+        })}
       </View>
 
       <Text style={styles.note}>{dose.note}</Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: Spacing.md },
+  rail: { width: 28, alignItems: 'center' },
+  dot: {
+    width: 28, height: 28, borderRadius: 14,
+    borderWidth: 2, borderColor: Colors.outlineVariant,
+    alignItems: 'center', justifyContent: 'center', marginTop: Spacing.lg,
+  },
+  dotNow: { borderColor: Colors.primary, backgroundColor: Colors.primaryFixed },
+  dotDone: { borderColor: Colors.primary, backgroundColor: Colors.primary },
+  line: { flex: 1, width: 2, backgroundColor: Colors.outlineVariant, marginTop: 4 },
+
   card: {
+    flex: 1,
     backgroundColor: Colors.surfaceContainerLowest,
     borderRadius: Shape.extraLarge, padding: Spacing.lg, gap: Spacing.sm,
     borderWidth: 2, borderColor: 'transparent',
@@ -80,12 +133,11 @@ const styles = StyleSheet.create({
 
   products: { flexDirection: 'row', gap: Spacing.sm, flexWrap: 'wrap' },
   product: {
-    flexDirection: 'row', alignItems: 'baseline', gap: 6,
-    backgroundColor: Colors.surfaceContainerLow,
-    borderRadius: Shape.medium, paddingHorizontal: 12, paddingVertical: 8,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    borderRadius: Shape.small, paddingHorizontal: 10, height: 30,
   },
-  bags: { ...TypeEmphasized.titleMedium, color: Colors.primary },
-  productName: { ...Type.bodySmall, color: Colors.onSurfaceVariant },
+  bags: { ...TypeEmphasized.labelLarge },
+  productName: { ...Type.bodySmall },
 
   note: { ...Type.bodySmall, color: Colors.onSurfaceVariant, lineHeight: 20 },
 });

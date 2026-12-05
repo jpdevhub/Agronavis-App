@@ -50,10 +50,22 @@ export interface Dose {
   status: DoseStatus;
 }
 
-/** Which products carry nitrogen, and so get split across the season. */
-function isNitrogenOnly(supplies: string): boolean {
-  const s = supplies.toLowerCase();
-  return s.includes('nitrogen') && !s.includes('phosph') && !s.includes('potas');
+/**
+ * Which products carry nitrogen and nothing else, and so get split.
+ *
+ * Matched on the symbols the server writes — "55 kg N", "27 kg P₂O₅ and 12 kg
+ * N", "30 kg K₂O" — not on the words. Matching "nitrogen" found none of them,
+ * which left every dose after sowing empty and the season one dose long.
+ *
+ * A product carrying phosphorus or potash goes in at sowing whatever else is
+ * in it: DAP's nitrogen rides along with its phosphorus rather than being
+ * split away from it.
+ */
+export function isNitrogenOnly(supplies: string): boolean {
+  const hasNitrogen = /\bN\b/.test(supplies);
+  const hasPhosphorus = /P₂O₅|\bP\b/.test(supplies);
+  const hasPotassium = /K₂O|\bK\b/.test(supplies);
+  return hasNitrogen && !hasPhosphorus && !hasPotassium;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

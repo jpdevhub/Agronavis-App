@@ -10,6 +10,7 @@ import { useFertiliserPlan } from '@/hooks/useFertiliserPlan';
 import { buildSchedule, currentDose } from '@/features/fertiliser/schedule';
 import { useDoneDoses } from '@/features/fertiliser/useDoneDoses';
 import { DoseCard } from '@/features/fertiliser/DoseCard';
+import { DueCard } from '@/features/fertiliser/DueCard';
 import { useFarmStore } from '@/store/useFarmStore';
 import { EmptyState, Loader, ScreenError } from '@/components/ui';
 
@@ -21,6 +22,27 @@ import { EmptyState, Loader, ScreenError } from '@/components/ui';
  * of nitrogen, that the district tests low so the scheme adds a quarter, and
  * that urea is 46% nitrogen, can check it against what the shop tells them.
  */
+/**
+ * Published maximum retail prices, per bag.
+ *
+ * Shown because overcharging on subsidised fertiliser is common and a farmer
+ * holding the printed figure can say so at the counter. A product with no
+ * published price shows its weight rather than a guess at a price.
+ */
+const MRP: Record<string, { bagKg: number; rupees: number }> = {
+  urea: { bagKg: 45, rupees: 266.5 },
+  dap: { bagKg: 50, rupees: 1350 },
+};
+
+function priceNoteFor(dose: { products: { name: string; bags: number; kg: number }[] }): string | null {
+  const lead = dose.products[0];
+  if (!lead) return null;
+  const price = MRP[lead.name.toLowerCase().split(/[^a-z]/)[0]];
+  if (!price) return `${lead.kg} kg`;
+  const total = price.rupees * lead.bags;
+  return `${price.bagKg} kg bags · ₹${total.toFixed(2)} at MRP`;
+}
+
 export default function FertiliserScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -67,10 +89,11 @@ export default function FertiliserScreen() {
           <MaterialIcons name="arrow-back" size={22} color={Colors.onSurface} />
         </Pressable>
         <View style={styles.headerText}>
-          <Text style={styles.title} numberOfLines={1}>What to buy</Text>
+          <Text style={styles.title} numberOfLines={1}>Fertiliser plan</Text>
           {data ? (
             <Text style={styles.subtitle} numberOfLines={1}>
-              {data.crop.name} · {data.fieldName} · {data.areaAcres} acres
+              {data.fieldName} · {data.crop.name} ·{' '}
+              {data.areaAcres.toFixed(data.areaAcres < 10 ? 2 : 1)} acres
             </Text>
           ) : null}
         </View>
@@ -106,42 +129,31 @@ export default function FertiliserScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
           }
         >
-          {/* What is owed now, before the season it belongs to. A farmer
-              opening this screen is asking about today. */}
           {next ? (
-            <View style={styles.due}>
-              <Text style={styles.dueEyebrow} numberOfLines={1}>
-                {next.status === 'today'
-                  ? 'DUE TODAY'
-                  : next.status === 'due'
-                    ? 'OVERDUE'
-                    : 'NEXT'}{' '}
-                · {next.label.toUpperCase()}
-              </Text>
-              {next.products.map((product) => (
-                <View key={product.name} style={styles.dueRow}>
-                  <Text style={styles.dueBags}>{product.bags}</Text>
-                  <View style={styles.dueText}>
-                    <Text style={styles.dueName}>{product.name}</Text>
-                    <Text style={styles.dueKg}>{product.kg} kg</Text>
-                  </View>
-                </View>
-              ))}
-              <Pressable
-                style={styles.dealerBtn}
-                onPress={() => router.push('/fertiliser/dealer' as never)}
-                accessibilityRole="button"
-              >
-                <MaterialIcons name="storefront" size={18} color={Colors.onPrimary} />
-                <Text style={styles.dealerText}>Dealer list</Text>
-              </Pressable>
-            </View>
+            <DueCard
+              dose={next}
+              priceNote={priceNoteFor(next)}
+              perPit={null}
+              weather={null}
+              onDone={() => toggle(next.id)}
+              onDealer={() => router.push('/fertiliser/dealer' as never)}
+            />
           ) : null}
 
-          <Text style={styles.section}>This season · {schedule.length} doses</Text>
+          <View style={styles.seasonHead}>
+            <Text style={styles.season}>This season</Text>
+            <Text style={styles.seasonCount}>
+              {schedule.length} dose{schedule.length === 1 ? '' : 's'}
+            </Text>
+          </View>
           <View style={styles.doses}>
-            {schedule.map((dose) => (
-              <DoseCard key={dose.id} dose={dose} onToggle={() => toggle(dose.id)} />
+            {schedule.map((dose, i) => (
+              <DoseCard
+                key={dose.id}
+                dose={dose}
+                last={i === schedule.length - 1}
+                onToggle={() => toggle(dose.id)}
+              />
             ))}
           </View>
 
@@ -226,7 +238,13 @@ const styles = StyleSheet.create({
   },
   dealerText: { ...TypeEmphasized.labelLarge, color: Colors.onPrimary },
 
-  doses: { gap: Spacing.sm },
+  doses: { gap: 0 },
+  seasonHead: {
+    flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between',
+    marginTop: Spacing.lg, gap: Spacing.md,
+  },
+  season: { ...TypeEmphasized.titleLarge, color: Colors.onSurface },
+  seasonCount: { ...Type.bodyMedium, color: Colors.onSurfaceVariant },
   section: {
     ...TypeEmphasized.titleSmall, color: Colors.onSurfaceVariant,
     marginTop: Spacing.lg, marginBottom: Spacing.xs,

@@ -32,10 +32,20 @@ export function Pager({
   const ref = useRef<ScrollView>(null);
   /** The page the user is on, so a scroll we caused does not report back. */
   const settled = useRef(index);
+  /**
+   * Where a scroll we started is heading, while it is still travelling.
+   *
+   * Tapping a segment two along scrolls across the page between them, and
+   * every frame of that journey reports an offset. Rounding one of those to a
+   * page would report the page being passed through, which set the control
+   * to it, which started another scroll — the double-press flicker.
+   */
+  const target = useRef<number | null>(null);
 
   useEffect(() => {
     if (settled.current === index) return;
     settled.current = index;
+    target.current = index;
     ref.current?.scrollTo({ x: index * width, animated: true });
   }, [index, width]);
 
@@ -55,6 +65,13 @@ export function Pager({
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const page = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width));
+
+      // Mid-journey on a scroll we started: say nothing until it arrives.
+      if (target.current !== null) {
+        if (page === target.current) target.current = null;
+        return;
+      }
+
       if (page === settled.current) return;
       settled.current = page;
       onIndexChange(page);

@@ -1,17 +1,34 @@
-import { buildSchedule, currentDose, totalBags } from '../schedule';
+import { buildSchedule, currentDose, isNitrogenOnly, totalBags } from '../schedule';
 
 const plan = {
   needed: { n: 120, p: 60, k: 60 },
   products: [
-    { name: 'Urea', kg: 260, bags: 5.8, supplies: 'nitrogen' },
-    { name: 'DAP', kg: 130, bags: 2.6, supplies: 'phosphorus and some nitrogen' },
-    { name: 'Potash (MOP)', kg: 100, bags: 2, supplies: 'potassium' },
+    // The strings the server actually writes, symbols and all.
+    { name: 'Urea', kg: 260, bags: 5.8, supplies: '120 kg N' },
+    { name: 'DAP', kg: 130, bags: 2.6, supplies: '60 kg P₂O₅ and 23 kg N' },
+    { name: 'Potash (MOP)', kg: 100, bags: 2, supplies: '60 kg K₂O' },
   ],
   workings: [],
 };
 
 const sown = new Date(2026, 9, 19); // 19 Oct
 const args = { plan, sownOn: sown, fieldId: 'f1', cropName: 'Bitter gourd' };
+
+describe('isNitrogenOnly', () => {
+  /**
+   * The server writes symbols, not words. Matching "nitrogen" matched none of
+   * them, which left every dose after sowing empty.
+   */
+  it('reads the symbols the server writes', () => {
+    expect(isNitrogenOnly('120 kg N')).toBe(true);
+    expect(isNitrogenOnly('60 kg P₂O₅ and 23 kg N')).toBe(false);
+    expect(isNitrogenOnly('60 kg K₂O')).toBe(false);
+  });
+
+  it('keeps a compound product whole rather than splitting its nitrogen away', () => {
+    expect(isNitrogenOnly('27 kg P₂O₅ and 12 kg N')).toBe(false);
+  });
+});
 
 describe('buildSchedule', () => {
   it('lays the season out as three doses', () => {
