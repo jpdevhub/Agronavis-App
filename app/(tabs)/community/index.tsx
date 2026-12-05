@@ -18,13 +18,10 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { useAuthStore } from '@/store/useAuthStore';
 import { storageApi } from '@/services/endpoints';
 import { useCommunityPosts, useCreatePost, useToggleVote } from '@/hooks/useCommunityPosts';
-import { useMarketPrices } from '@/hooks/useMarketPrices';
 import { MandiPricesView } from '@/features/mandi';
-import { Avatar, Loader } from '@/components/ui';
+import { Avatar, EmptyState, Loader } from '@/components/ui';
 import { useCommunityReplies, useAddReply } from '@/hooks/useCommunityReplies';
 import { ContentMenu } from '@/features/community';
-
-const TREND_MARK: Record<string, string> = { up: '▲', down: '▼', stable: '●' };
 
 type Segment = 'feed' | 'mandi';
 const SEGMENTS: { key: Segment; label: string; icon: React.ComponentProps<typeof MaterialIcons>['name'] }[] = [
@@ -265,7 +262,6 @@ export default function CommunityScreen() {
   const { unread }        = useNotifications();
   const { data: posts = [], isLoading, refetch } = useCommunityPosts();
   const toggleVote = useToggleVote();
-  const { data: prices = [] } = useMarketPrices(farmer?.state);
 
   const [segment, setSegment] = useState<Segment>('feed');
   const [likedIds, setLikedIds]       = useState<Set<string>>(new Set());
@@ -342,46 +338,26 @@ export default function CommunityScreen() {
         <MandiPricesView />
       ) : (
       <>
-      {prices.length > 0 && (
-        <View style={styles.ticker}>
-          <View style={styles.tickerBadge}>
-            <Text style={styles.tickerBadgeText}>Live Mandi</Text>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {prices.map(p => (
-              <Text key={p.commodity} style={styles.tickerItem}>
-                {p.commodity} ₹{p.price.toLocaleString('en-IN')}/q {TREND_MARK[p.trend] ?? '●'}
-              </Text>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-
       <ScrollView
         contentContainerStyle={[Layout.content, styles.scroll]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refetch} colors={[Colors.primary]} />}
       >
-        <Text style={styles.pageTitle}>Community Feed</Text>
-        <Text style={styles.pageSub}>
-          {posts.length > 0 ? `${posts.length} posts from farmers near you` : 'Connect with farmers in your area'}
-        </Text>
-
         <TouchableOpacity style={styles.createPost} onPress={() => setShowCompose(true)} activeOpacity={0.88}>
           <View style={styles.createIcon}>
             <MaterialIcons name="add-circle-outline" size={22} color={Colors.primary} />
           </View>
-          <Text style={styles.createText}>Share an update from your farm...</Text>
+          <Text style={styles.createText}>Share an update from your farm</Text>
         </TouchableOpacity>
 
         {isLoading ? (
           <Loader size={28} style={{ marginTop: 30 }} />
         ) : posts.length === 0 ? (
-          <View style={styles.emptyState}>
-            <MaterialIcons name="groups" size={48} color={Colors.outlineVariant} />
-            <Text style={styles.emptyTitle}>No posts yet</Text>
-            <Text style={styles.emptySub}>Be the first to share something with your farming community!</Text>
-          </View>
+          <EmptyState
+            icon="groups"
+            title="No posts yet"
+            description="Ask what is going around this season, or show a leaf nobody can place. Farmers near you see it."
+          />
         ) : posts.map(post => {
           const liked     = likedIds.has(post.id);
           const timeAgo = formatTimeAgo(post.createdAt);
@@ -436,21 +412,6 @@ export default function CommunityScreen() {
             </View>
           );
         })}
-
-        <View style={styles.highlightsRow}>
-          <View style={[styles.highlightCard, { backgroundColor: Colors.primaryFixed }]}>
-            <MaterialIcons name="article" size={28} color={Colors.primary} />
-            <Text style={styles.highlightNum}>{posts.length}</Text>
-            <Text style={styles.highlightLabel}>Posts</Text>
-          </View>
-          <View style={[styles.highlightCard, { backgroundColor: Colors.surfaceContainerHighest }]}>
-            <MaterialIcons name="groups" size={28} color={Colors.primary} />
-            <Text style={styles.highlightNum}>
-              {posts.reduce((sum, p) => sum + p.upvotes, 0)}
-            </Text>
-            <Text style={styles.highlightLabel}>Helpful Votes</Text>
-          </View>
-        </View>
 
         {/* Clear of the tab bar AND the Sahayak pill floating above it. This
             allowed for the bar alone, so the last card sat behind the pill
@@ -511,20 +472,8 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: Colors.secondaryContainer },
   segmentLabel: { ...TypeEmphasized.labelLarge, color: Colors.onSurfaceVariant },
   segmentLabelActive: { ...TypeEmphasized.labelLarge, color: Colors.onSecondaryContainer },
-  ticker: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: Colors.surfaceContainerHighest, paddingVertical: 8,
-  },
-  tickerBadge: {
-    backgroundColor: Colors.primary, paddingHorizontal: 12, paddingVertical: 4,
-    borderTopRightRadius: Radii.full, borderBottomRightRadius: Radii.full, marginRight: 8,
-  },
-  tickerBadgeText: { ...TypeEmphasized.labelSmall, color: Colors.onPrimary },
-  tickerItem:      { ...Type.labelLarge, color: Colors.onSurfaceVariant, marginHorizontal: Spacing.md },
 
   scroll:    { paddingHorizontal: 20, paddingTop: 16, gap: 14 },
-  pageTitle: { ...TypeEmphasized.headlineSmall, color: Colors.onSurface },
-  pageSub:   { ...Type.bodyMedium, color: Colors.onSurfaceVariant },
 
   createPost: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
@@ -553,14 +502,8 @@ const styles = StyleSheet.create({
   },
   actionText:  { ...Type.labelLarge, color: Colors.onSurface },
 
-  highlightsRow: { flexDirection: 'row', gap: 12 },
-  highlightCard: { flex: 1, borderRadius: Radii.xxl, padding: 20, gap: 6, aspectRatio: 1, justifyContent: 'flex-end' },
-  highlightNum:  { ...TypeEmphasized.headlineSmall, color: Colors.onSurface },
   highlightLabel:{ ...TypeEmphasized.labelSmall, color: Colors.onSurfaceVariant, textTransform: 'uppercase' },
 
-  emptyState:  { alignItems: 'center', paddingVertical: 40, gap: 10 },
-  emptyTitle:  { ...TypeEmphasized.titleMedium, color: Colors.onSurface },
-  emptySub:    { ...Type.bodyMedium, color: Colors.onSurfaceVariant, textAlign: 'center' },
 
   // Reply panel
   replyModal:  { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
