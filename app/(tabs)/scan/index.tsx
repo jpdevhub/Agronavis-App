@@ -34,6 +34,7 @@ export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing]   = useState<CameraType>('back');
   const [flash,  setFlash]    = useState<FlashMode>('off');
+  const [crop,   setCrop]     = useState<string | null>(null);
   const [busy,   setBusy]     = useState(false);
   /**
    * Gates whether CameraView is mounted at all. Unmounting is what actually
@@ -224,10 +225,52 @@ export default function ScanScreen() {
         )}
 
         <View style={styles.camTopBar}>
-          <Text style={styles.camLogo}>Agronavis</Text>
-          <TouchableOpacity style={styles.camIconBtn} onPress={() => setFlash(f => f === 'off' ? 'on' : 'off')}>
+          <TouchableOpacity
+            style={styles.camIconBtn}
+            onPress={() => router.back()}
+            accessibilityLabel="Back"
+          >
+            <MaterialIcons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.camLogo}>Scan a leaf</Text>
+          <TouchableOpacity
+            style={styles.camIconBtn}
+            onPress={() => setFlash(f => f === 'off' ? 'on' : 'off')}
+            accessibilityLabel={flash === 'on' ? 'Turn the flash off' : 'Turn the flash on'}
+          >
             <MaterialIcons name={flash === 'on' ? 'flash-on' : 'flash-off'} size={22} color="#fff" />
           </TouchableOpacity>
+        </View>
+
+        {/*
+          Which crop is in front of the lens.
+          The model reads 86 conditions across 19 crops, and narrowing it to
+          the crop the farmer is actually standing in front of is the cheapest
+          accuracy there is — early blight on potato and on tomato are
+          different answers to the same photograph.
+        */}
+        <View style={styles.cropBar}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.cropRow}
+          >
+            {CROPS.map((name) => {
+              const on = name === crop;
+              return (
+                <TouchableOpacity
+                  key={name}
+                  onPress={() => setCrop(on ? null : name)}
+                  style={[styles.cropChip, on ? styles.cropChipOn : styles.cropChipOff]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                >
+                  {on ? <MaterialIcons name="check" size={18} color="#00513A" /> : null}
+                  <Text style={[styles.cropText, on && styles.cropTextOn]}>{name}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
         </View>
 
         <View style={styles.frameWrap}>
@@ -238,7 +281,14 @@ export default function ScanScreen() {
         </View>
 
         <View style={styles.hintWrap}>
-          <Text style={styles.hintText}>Point camera at affected leaves</Text>
+          <Text style={styles.hintText}>Fill the frame with one affected leaf</Text>
+        </View>
+
+        {/* Said on the camera screen rather than in a tip below it: the
+            question "will this work out here" is asked before the shutter. */}
+        <View style={styles.offlineWrap}>
+          <MaterialIcons name="phone-android" size={16} color="rgba(255,255,255,0.82)" />
+          <Text style={styles.offlineText}>Works offline · Answer in about a second</Text>
         </View>
 
         <View style={styles.controls}>
@@ -296,6 +346,13 @@ export default function ScanScreen() {
   );
 }
 
+/**
+ * The crops the scanner is asked about most, in the order a farmer here would
+ * expect. Not the whole catalogue: a bar of nineteen is a list to read, and
+ * the point of this one is a single tap before the shutter.
+ */
+const CROPS = ['Potato', 'Wheat', 'Rice', 'Mustard', 'Tomato'] as const;
+
 const TIPS = [
   { icon: 'wb-sunny',     label: 'Avoid Midday Shadows' },
   { icon: 'straighten',   label: 'Keep 15 cm Distance' },
@@ -326,7 +383,31 @@ const styles = StyleSheet.create({
     position: 'absolute', top: Platform.OS === 'ios' ? 56 : 44, left: 20, right: 20, zIndex: 10,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
-  camLogo:   { fontSize: 22, fontWeight: '900', color: '#fff', letterSpacing: -0.5 },
+  camLogo: {
+    flex: 1, paddingLeft: 8,
+    fontSize: 22, lineHeight: 28, fontWeight: '700', color: '#fff',
+  },
+
+  // Crop picker
+  cropBar: { position: 'absolute', left: 0, right: 0, top: 96 },
+  cropRow: { gap: 8, paddingHorizontal: 16 },
+  cropChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    height: 40, borderRadius: 12, paddingHorizontal: 14,
+  },
+  cropChipOn: { backgroundColor: '#8CF3C0', paddingLeft: 10 },
+  cropChipOff: {
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
+  cropText: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#fff' },
+  cropTextOn: { color: '#00513A', fontWeight: '700' },
+
+  offlineWrap: {
+    position: 'absolute', left: 0, right: 0, bottom: 98,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+  },
+  offlineText: { fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.82)' },
   camIconBtn:{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
 
   frameWrap: { position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' },
