@@ -218,13 +218,7 @@ export default function AlertsScreen() {
         <>
           {/* By what it is about: a farmer checking prices is not also
               asking about blight. */}
-          <View style={styles.filterWrap}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.filterScroll}
-              contentContainerStyle={styles.filterRow}
-            >
+            <View style={[styles.filterWrap, styles.filterRow]}>
               {chips.map(({ key, label, count }) => {
                 const on = key === category;
                 const empty = count === 0;
@@ -249,7 +243,6 @@ export default function AlertsScreen() {
                   </Pressable>
                 );
               })}
-            </ScrollView>
           </View>
 
           <ScrollView
@@ -290,11 +283,15 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.surface },
 
   // What it is about
-  filterScroll: { flexGrow: 0 },
   // The cap goes on a wrapper, never on a horizontal scroller's content
   // container: capping that is what squeezed six chips into one width.
   filterWrap: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
-  filterRow: { paddingBottom: Spacing.md, paddingHorizontal: Spacing.xl },
+  // Wrapped, not a horizontal scroller. Six chips never fit one phone width,
+  // and a scroller answers that by cutting the last one off at the edge.
+  filterRow: {
+    flexDirection: 'row', flexWrap: 'wrap', rowGap: Spacing.sm,
+    paddingBottom: Spacing.md, paddingHorizontal: Spacing.xl,
+  },
   filter: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     height: 40, borderRadius: Shape.medium, paddingHorizontal: 14,
