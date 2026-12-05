@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -21,7 +22,7 @@ export function ButtonGroup<T extends string>({
   value,
   onChange,
 }: {
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; icon?: IconName }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -44,10 +45,13 @@ export function ButtonGroup<T extends string>({
 const JOIN = Shape.extraSmall;
 const END = Shape.full;
 
+type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+
 function Segment({
-  label, selected, first, last, onPress,
+  label, icon, selected, first, last, onPress,
 }: {
   label: string;
+  icon?: IconName;
   selected: boolean;
   first: boolean;
   last: boolean;
@@ -82,9 +86,24 @@ function Segment({
           fill,
         ]}
       >
-        <Animated.Text style={[styles.label, tint]} numberOfLines={1}>
-          {label}
-        </Animated.Text>
+          {/*
+            A plain icon, its colour switched rather than interpolated.
+            `createAnimatedComponent(MaterialIcons)` crashes on Android with
+            "this._icon.setNativeProps is not a function" — the font-based
+            glyph has no native view to write to. The fill behind it animates,
+            which carries the change; the glyph swapping colour inside it is
+            not something the eye separates out.
+          */}
+          {icon ? (
+            <MaterialIcons
+              name={icon}
+              size={18}
+              color={selected ? Colors.onPrimary : Colors.onSurfaceVariant}
+            />
+          ) : null}
+          <Animated.Text style={[styles.label, tint]} numberOfLines={1}>
+            {label}
+          </Animated.Text>
       </Animated.View>
     </Pressable>
   );
@@ -94,7 +113,11 @@ const styles = StyleSheet.create({
   group: { flexDirection: 'row', gap: 2 },
   press: { flexShrink: 1 },
   segment: {
-    minHeight: 44,
+    // 48, as the design has it: the group is a primary control on the screens
+    // that carry it, not a filter bar.
+    minHeight: 48,
+    flexDirection: 'row',
+    gap: 6,
     paddingHorizontal: Spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
