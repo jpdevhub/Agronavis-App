@@ -4,6 +4,7 @@ import { Camera, FillLayer, LineLayer, MapView, ShapeSource } from '@rnmapbox/ma
 import { MaterialIcons } from '@expo/vector-icons';
 import type { FarmField } from '@agronavis/shared-types';
 import '@/features/maps/init';
+import { boundsOfPolygon } from '@/features/maps/bounds';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import type { FieldHealth } from '@/components/farm/FieldRow';
 
@@ -83,13 +84,35 @@ export function MapPage({
     [fields, layer, selected],
   );
 
+  /**
+   * The box that holds every plot.
+   *
+   * The map opens on the whole holding rather than on one field: a farmer
+   * with land in three villages is here to see how it sits together, and a
+   * camera parked on the active plot answers a question they did not ask.
+   * Tapping a plot is what moves the camera to it.
+   */
+  const extent = useMemo(() => {
+    const corners = fields.flatMap((f) => boundsOfPolygon(f.field.polygon) ?? []);
+    if (corners.length === 0) return null;
+    const lons = corners.map(([lon]) => lon);
+    const lats = corners.map(([, lat]) => lat);
+    return {
+      ne: [Math.max(...lons), Math.max(...lats)] as [number, number],
+      sw: [Math.min(...lons), Math.min(...lats)] as [number, number],
+    };
+  }, [fields]);
+
+  /** Set once the farmer picks a plot, which is when the camera follows. */
+  const [followed, setFollowed] = useState<string | null>(null);
   const centre = useMemo(() => {
-    const target = selected?.field;
+    if (!followed) return null;
+    const target = fields.find((f) => f.field.id === followed)?.field;
     if (target?.centerLongitude != null && target?.centerLatitude != null) {
       return [target.centerLongitude, target.centerLatitude] as [number, number];
     }
     return null;
-  }, [selected]);
+  }, [followed, fields]);
 
   return (
     <View style={styles.root}>
@@ -122,7 +145,21 @@ export function MapPage({
           attributionPosition={{ top: 8, right: 8 }}
         >
           {centre ? (
-            <Camera centerCoordinate={centre} zoomLevel={14} animationDuration={700} />
+            <Camera centerCoordinate={centre} zoomLevel={15} animationDuration={700} />
+          ) : extent ? (
+            <Camera
+              bounds={{
+                ne: extent.ne,
+                sw: extent.sw,
+                // Enough margin that a boundary on the edge of the holding is
+                // not cut by the frame.
+                paddingTop: 48,
+                paddingBottom: 48,
+                paddingLeft: 32,
+                paddingRight: 32,
+              }}
+              animationDuration={700}
+            />
           ) : null}
 
           {shape.features.length > 0 ? (
@@ -131,7 +168,10 @@ export function MapPage({
               shape={shape}
               onPress={(e) => {
                 const id = e.features?.[0]?.properties?.id;
-                if (typeof id === 'string') onSelect(id);
+                if (typeof id === 'string') {
+                  setFollowed(id);
+                  onSelect(id);
+                }
               }}
             >
               <FillLayer id="fields-fill" style={{ fillColor: ['get', 'fill'] }} />

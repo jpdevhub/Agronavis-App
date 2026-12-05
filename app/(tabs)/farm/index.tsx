@@ -17,6 +17,7 @@ import { useNdvi } from '@/hooks/useSatellite';
 import { useFarmStore } from '@/store/useFarmStore';
 import { fireWatchState, vigourState } from '@/features/insight/cardState';
 import { staticSatelliteUrl } from '@/features/insight/staticMap';
+import { boundsOfPolygon } from '@/features/maps/bounds';
 import { Avatar, ButtonGroup, EmptyState, Loader, SectionHead } from '@/components/ui';
 import { FieldTile } from '@/components/farm/FieldTile';
 import type { FieldHealth } from '@/components/farm/FieldRow';
@@ -82,7 +83,11 @@ export default function MyFarmsScreen() {
     activeCount: fires.activeCount,
   });
 
-  const heroMap = staticSatelliteUrl(ndvi.bounds, 640, 360);
+  const heroMap = staticSatelliteUrl(
+    ndvi.bounds ?? boundsOfPolygon(hero?.polygon),
+    640,
+    360,
+  );
 
   /**
    * One description of each plot, shared by the three views.
@@ -105,7 +110,10 @@ export default function MyFarmsScreen() {
               : cropByField[field.id]
                 ? null
                 : 'Nothing planted. Add a crop and see what pays best here.',
-          bounds: field.id === hero?.id ? ndvi.bounds : null,
+          // From the field's own boundary, which arrived with the list.
+          // The NDVI report covers one field at a time, so reading bounds
+          // from it left every other plot with a grey square.
+          bounds: boundsOfPolygon(field.polygon),
         };
       }),
     // `healthOf` reads the vigour state, which is already a dependency of it.
@@ -266,7 +274,7 @@ export default function MyFarmsScreen() {
                     crop={cropByField[field.id] ?? null}
                     health={health}
                     healthLabel={label}
-                    bounds={field.id === hero?.id ? ndvi.bounds : null}
+                    bounds={boundsOfPolygon(field.polygon)}
                     onPress={() => {
                       setActiveField(field.id, field.farmId);
                       router.push('/crop-health' as never);
