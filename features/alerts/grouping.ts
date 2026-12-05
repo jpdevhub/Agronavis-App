@@ -88,3 +88,24 @@ export function groupAlerts(
     { title: 'OLDER', alerts: older.sort(newest) },
   ].filter((section) => section.alerts.length > 0);
 }
+
+/**
+ * The chips worth showing: "All", then only the categories the fetched
+ * notifications actually contain.
+ *
+ * The server writes a handful of types today, so a fixed row of six advertised
+ * buckets that mostly open onto "nothing here" — and overflowed the width to
+ * say it. A chip now means there is something behind it.
+ */
+export function availableCategories(
+  notifications: { type: string }[],
+): { key: Category; label: string }[] {
+  const present = new Set<Category>();
+  for (const n of notifications) {
+    const c = categoryOf(n.type);
+    if (c) present.add(c);
+  }
+  // Nothing to narrow when one category holds everything.
+  if (present.size < 2) return [];
+  return CATEGORIES.filter((c) => c.key === 'all' || present.has(c.key));
+}

@@ -1,5 +1,5 @@
 import type { AppNotification } from '@agronavis/shared-types';
-import { categoryOf, groupAlerts, needsAction } from '../grouping';
+import { availableCategories, categoryOf, groupAlerts, needsAction } from '../grouping';
 
 const now = new Date(2026, 11, 5, 10, 0);
 const at = (days: number, hour = 9) =>
@@ -124,5 +124,24 @@ describe('groupAlerts', () => {
   it('survives a date it cannot read', () => {
     const sections = groupAlerts([alert({ createdAt: 'not a date' })], 'all', now);
     expect(sections.flatMap((s) => s.alerts)).toHaveLength(1);
+  });
+});
+
+describe('availableCategories', () => {
+  it('offers no chips when every alert is one kind', () => {
+    const only = [{ type: 'weather_alert' }, { type: 'storm' }];
+    expect(availableCategories(only)).toEqual([]);
+  });
+
+  it('offers All plus the kinds that are present, in order', () => {
+    const mixed = [{ type: 'weather_alert' }, { type: 'mandi_price' }, { type: 'irrigation' }];
+    expect(availableCategories(mixed).map((c) => c.key)).toEqual(['all', 'alerts', 'crop', 'prices']);
+  });
+
+  it('does not offer a chip for a category the server never writes', () => {
+    const real = [{ type: 'weather_alert' }, { type: 'irrigation' }, { type: 'welcome' }];
+    const keys = availableCategories(real).map((c) => c.key);
+    expect(keys).not.toContain('schemes');
+    expect(keys).not.toContain('community');
   });
 });

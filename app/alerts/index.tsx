@@ -17,9 +17,9 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { AppNotification } from '@agronavis/shared-types';
 import { EmptyState, Loader, NavScrim } from '@/components/ui';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
-import { Layout } from '@/constants/layout';
+import { CONTENT_MAX_WIDTH, Layout } from '@/constants/layout';
 import { useNotifications } from '@/hooks/useNotifications';
-import { CATEGORIES, groupAlerts, type Category } from '@/features/alerts/grouping';
+import { availableCategories, groupAlerts, type Category } from '@/features/alerts/grouping';
 
 /** Which icon an alert wears, by the kind of thing it is about. */
 const LOOK: Record<string, keyof typeof MaterialIcons.glyphMap> = {
@@ -145,6 +145,8 @@ export default function AlertsScreen() {
     [notifications, category],
   );
 
+  const chips = useMemo(() => availableCategories(notifications), [notifications]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await refetch();
@@ -222,7 +224,7 @@ export default function AlertsScreen() {
             style={styles.filterScroll}
             contentContainerStyle={styles.filterRow}
           >
-            {CATEGORIES.map(({ key, label }) => {
+            {chips.map(({ key, label }) => {
               const on = key === category;
               return (
                 <Pressable
@@ -277,8 +279,14 @@ const styles = StyleSheet.create({
 
   // What it is about
   filterScroll: { flexGrow: 0 },
-  filterRow: { gap: Spacing.sm, paddingHorizontal: Spacing.xl, paddingBottom: Spacing.md },
-  filter: { height: 36, borderRadius: Shape.medium, paddingHorizontal: 14, justifyContent: 'center' },
+  filterRow: {
+    gap: Spacing.sm, paddingBottom: Spacing.md,
+    paddingHorizontal: Spacing.xl, maxWidth: CONTENT_MAX_WIDTH + Spacing.xl * 2,
+  },
+  filter: {
+    height: 36, borderRadius: Shape.medium, paddingHorizontal: 14,
+    justifyContent: 'center', flexShrink: 0,
+  },
   filterOn: { backgroundColor: Colors.secondaryContainer },
   filterOff: { borderWidth: 1, borderColor: Colors.outlineVariant },
   filterText: { ...Type.labelLarge, color: Colors.onSurfaceVariant },
