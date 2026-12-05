@@ -28,8 +28,8 @@ const TREND_MARK: Record<string, string> = { up: '▲', down: '▼', stable: '�
 
 type Segment = 'feed' | 'mandi';
 const SEGMENTS: { key: Segment; label: string; icon: React.ComponentProps<typeof MaterialIcons>['name'] }[] = [
-  { key: 'feed', label: 'Community', icon: 'forum' },
   { key: 'mandi', label: 'Live Mandi', icon: 'storefront' },
+  { key: 'feed', label: 'Community feed', icon: 'forum' },
 ];
 
 function ReplyPanel({ postId, onClose }: { postId: string; onClose: () => void }) {
