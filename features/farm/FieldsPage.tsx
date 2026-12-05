@@ -39,13 +39,17 @@ export function FieldsPage({
   entries,
   cropCount,
   totalAcres,
-  onOpen,
+  selectedId,
+  onSelect,
   onMapNew,
 }: {
   entries: FieldEntry[];
   cropCount: number;
   totalAcres: number;
-  onOpen: (field: FarmField) => void;
+  selectedId: string | null;
+  /** Picking a plot changes what the rest of the screen is about. It does
+   *  not leave the screen — that is what the map sheet's button is for. */
+  onSelect: (field: FarmField) => void;
   onMapNew: () => void;
 }) {
   const [sort, setSort] = useState<SortKey>('attention');
@@ -92,7 +96,10 @@ export function FieldsPage({
 
       <View style={styles.list}>
         {ordered.map((entry) => (
-          <View key={entry.field.id} style={styles.card}>
+          <View
+            key={entry.field.id}
+            style={[styles.card, entry.field.id === selectedId && styles.cardOn]}
+          >
             <FieldRow
               name={entry.field.name}
               areaAcres={entry.field.areaAcres}
@@ -100,7 +107,7 @@ export function FieldsPage({
               health={entry.health}
               healthLabel={entry.healthLabel}
               bounds={entry.bounds}
-              onPress={() => onOpen(entry.field)}
+              onPress={() => onSelect(entry.field)}
             />
             {entry.advice ? <Text style={styles.advice}>{entry.advice}</Text> : null}
           </View>
@@ -144,7 +151,11 @@ const styles = StyleSheet.create({
   chipTextOn: { ...TypeEmphasized.labelLarge, color: Colors.onSecondaryContainer },
 
   list: { gap: Spacing.sm },
-  card: { backgroundColor: Colors.surfaceContainerLowest, borderRadius: Shape.extraLarge },
+  card: {
+    backgroundColor: Colors.surfaceContainerLowest, borderRadius: Shape.extraLarge,
+    borderWidth: 2, borderColor: 'transparent',
+  },
+  cardOn: { borderColor: Colors.primary },
   advice: {
     ...Type.bodySmall, color: Colors.onSurfaceVariant,
     paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md, marginTop: -Spacing.xs,

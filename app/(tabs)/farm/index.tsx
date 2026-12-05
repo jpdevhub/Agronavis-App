@@ -223,9 +223,9 @@ export default function MyFarmsScreen() {
                 it, because that is the question the picture raises. */}
             <Pressable
               style={styles.hero}
-              onPress={() => router.push('/crop-health' as never)}
+              onPress={() => setPage(1)}
               accessibilityRole="button"
-              accessibilityLabel="Crop health"
+              accessibilityLabel="Open the map"
             >
               {heroMap ? (
                 <Image source={{ uri: heroMap }} style={styles.heroImage} />
@@ -275,10 +275,8 @@ export default function MyFarmsScreen() {
                     health={health}
                     healthLabel={label}
                     bounds={boundsOfPolygon(field.polygon)}
-                    onPress={() => {
-                      setActiveField(field.id, field.farmId);
-                      router.push('/crop-health' as never);
-                    }}
+                    selected={field.id === activeFieldId}
+                    onPress={() => setActiveField(field.id, field.farmId)}
                   />
                 );
               })}
@@ -337,10 +335,8 @@ export default function MyFarmsScreen() {
               entries={entries}
               cropCount={cropCount}
               totalAcres={totalAcres}
-              onOpen={(f) => {
-                setActiveField(f.id, f.farmId);
-                router.push('/crop-health' as never);
-              }}
+              selectedId={activeFieldId}
+              onSelect={(f) => setActiveField(f.id, f.farmId)}
               onMapNew={() => router.push('/(tabs)/farm/map' as never)}
             />
           </ScrollView>

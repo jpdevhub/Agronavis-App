@@ -30,6 +30,7 @@ export const FieldTile = memo(function FieldTile({
   health,
   healthLabel,
   bounds,
+  selected,
   onPress,
 }: {
   name: string;
@@ -39,6 +40,8 @@ export const FieldTile = memo(function FieldTile({
   health: FieldHealth;
   healthLabel?: string | null;
   bounds?: [number, number][] | null;
+  /** The plot the rest of the screen is currently about. */
+  selected?: boolean;
   onPress?: () => void;
 }) {
   const map = staticSatelliteUrl(bounds ?? null, TILE_WIDTH, MAP_HEIGHT);
@@ -48,9 +51,10 @@ export const FieldTile = memo(function FieldTile({
 
   return (
     <Pressable
-      style={styles.card}
+      style={[styles.card, selected && styles.cardOn]}
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole="radio"
+      accessibilityState={{ selected: Boolean(selected) }}
       accessibilityLabel={`${name}, ${detail}`}
     >
       <View style={styles.map}>
@@ -83,7 +87,11 @@ const styles = StyleSheet.create({
     width: TILE_WIDTH, height: 176,
     borderRadius: Shape.extraLarge, overflow: 'hidden',
     backgroundColor: Colors.surfaceContainerLowest,
+    // The ring is always there, transparent until chosen, so picking a card
+    // does not shift the row by two pixels.
+    borderWidth: 2, borderColor: 'transparent',
   },
+  cardOn: { borderColor: Colors.primary },
   map: { height: MAP_HEIGHT, backgroundColor: Colors.primaryFixed },
   mapImage: { width: '100%', height: '100%' },
   mapFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
