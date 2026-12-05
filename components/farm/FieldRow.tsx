@@ -31,6 +31,7 @@ export const FieldRow = memo(function FieldRow({
   health,
   healthLabel,
   bounds,
+  flat,
   onPress,
 }: {
   name: string;
@@ -44,6 +45,15 @@ export const FieldRow = memo(function FieldRow({
   healthLabel?: string | null;
   /** The field's corners, for its satellite thumbnail. */
   bounds?: [number, number][] | null;
+  /**
+   * Drop the row's own background and corners.
+   *
+   * Used when something outside already draws the card. Two rounded
+   * rectangles of different radii stacked on each other show the smaller
+   * one's corners cutting across the larger one's edge, which is what the
+   * selection ring looked like it was breaking on.
+   */
+  flat?: boolean;
   onPress?: () => void;
 }) {
   const thumb = staticSatelliteUrl(bounds ?? null, THUMB, THUMB);
@@ -55,7 +65,7 @@ export const FieldRow = memo(function FieldRow({
 
   return (
     <Pressable
-      style={styles.row}
+      style={[styles.row, flat && styles.rowFlat]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${detail}`}
@@ -102,6 +112,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden', backgroundColor: Colors.surfaceContainerHigh,
     alignItems: 'center', justifyContent: 'center',
   },
+  rowFlat: { backgroundColor: 'transparent', borderRadius: 0 },
   thumbImage: { width: '100%', height: '100%' },
   body: { flex: 1, minWidth: 0, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },

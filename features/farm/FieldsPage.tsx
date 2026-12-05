@@ -107,6 +107,7 @@ export function FieldsPage({
               health={entry.health}
               healthLabel={entry.healthLabel}
               bounds={entry.bounds}
+              flat
               onPress={() => onSelect(entry.field)}
             />
             {entry.advice ? <Text style={styles.advice}>{entry.advice}</Text> : null}
