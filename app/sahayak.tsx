@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { confirmAction } from '@/utils/alert';
 import { useGoBack } from '@/hooks/useGoBack';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
@@ -188,6 +189,22 @@ export default function SahayakScreen() {
    * A question asked before the model was ready, sent once it is.
    */
   const [pending, setPending] = useState<string | null>(null);
+
+  /**
+   * A question carried in from somewhere else — the quick-ask sheet, or a
+   * search that found no page. Asked once, then forgotten: re-asking it on
+   * every re-render would repeat the question each time the screen updated.
+   */
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current || !q) return;
+    asked.current = true;
+    submit(q);
+    // `submit` closes over state that changes as the answer streams; running
+    // this again would send the same question twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
   useEffect(() => {
     if (status !== 'loaded' || !pending) return;
     const question = pending;

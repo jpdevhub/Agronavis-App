@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
 /**
@@ -13,6 +14,11 @@ import * as FileSystem from 'expo-file-system/legacy';
  * So the bytes are written once to the cache directory and the file URL is
  * handed over instead. The authentication property is unchanged: the image
  * still arrived inside a response the app had to be signed in to receive.
+ *
+ * On web none of that applies: mapbox-gl loads a data URI directly, and
+ * there is no cache directory to write to — `cacheDirectory` is null, the
+ * write throws, and the overlay quietly vanished. So the web path hands the
+ * URI straight back.
  *
  * Returns null until the file exists, and on any failure — the overlay is
  * worth having and never worth crashing for.
@@ -31,6 +37,11 @@ export function useHeatmapFile(dataUri: string | null, key: string | null): stri
     const comma = dataUri.indexOf(',');
     if (!dataUri.startsWith('data:image/png;base64,') || comma < 0) {
       setUri(null);
+      return;
+    }
+
+    if (Platform.OS === 'web') {
+      setUri(dataUri);
       return;
     }
 

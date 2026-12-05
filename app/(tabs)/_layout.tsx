@@ -1,70 +1,79 @@
+import { useCallback } from 'react';
 import { Tabs } from 'expo-router';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Motion } from '@/constants/theme';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
-import { SahayakGateway } from '@/features/sahayak';
+import { QuickAskHost } from '@/features/sahayak/components/QuickAskHost';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
 // Exactly 4 tabs — no more, no less.
 const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'dashboard/index', title: 'Dashboard', icon: 'dashboard'    },
-  { name: 'farm',            title: 'My Farms',  icon: 'agriculture'  },
-  { name: 'scan',            title: 'AI Scanner',icon: 'photo-camera' },
+  // Short enough that four labels and the assistant fit one row on a small
+  // phone. "AI Scanner" and "Dashboard" pushed the bar past both edges.
+  { name: 'dashboard/index', title: 'Home',      icon: 'home'         },
+  { name: 'farm',            title: 'Farms',     icon: 'map'          },
+  { name: 'scan',            title: 'Scan',      icon: 'photo-camera' },
   { name: 'community/index', title: 'Community', icon: 'groups'       },
 ];
 
 export default function TabsLayout() {
+  // Hoisted out of the element tree: an inline arrow is a new prop identity
+  // on every render, which re-renders the bar on each tab change.
+  const renderTabBar = useCallback((props: BottomTabBarProps) => <FloatingTabBar {...props} />, []);
+
   return (
     <>
     <Tabs
-      tabBar={(props) => <FloatingTabBar {...props} />}
-      /*
-       * `freezeOnBlur`: a tab you are not looking at stops re-rendering.
-       * Nothing set it, so all four stayed live — every query refetch, every
-       * store write and every interval re-rendered the dashboard, the farm
-       * list and the community feed while the farmer was reading one of them.
-       * That work lands on the same JS thread as the tab change, which is
-       * what made the change feel slow.
-       */
+      tabBar={renderTabBar}
       screenOptions={{
         headerShown: false,
         /*
-         * Not frozen.
+         * `shift`, not `fade`. Tabs default to no animation at all — the old
+         * screen is replaced in a single frame — which is what read as a
+         * blink. A fade covers that, but a shift says which way you went.
          *
-         * Freezing a blurred tab stops it re-rendering, which sounded right
-         * and measured wrong: a frozen screen defers its updates and flushes
-         * every one of them when it comes back. On a light screen that is
-         * free; on the dashboard, with its own queries plus three cards each
-         * carrying more, the flush lands as a blink on return.
-         *
-         * The tell was the scanner — the one tab excluded from freezing, to
-         * protect the camera, and the one that was smooth. Community, light
-         * and frozen, was fine. The dashboard and the farm list were not.
-         *
-         * Keeping them live costs background renders instead, and those are
-         * now cheap: the three heavy cards are memoised, so a re-render of a
-         * tab nobody is looking at does not reach into their subtrees.
-         */
-        /*
-         * Bottom tabs default to `animation: 'none'` — the old screen is
-         * replaced by the new one in a single frame, with nothing in between.
-         * That is the blink: not a slow transition, no transition at all.
-         *
-         * `shift` carries the outgoing screen out and the incoming one in,
-         * so the change has a direction. The spring is the app's own fast
-         * spatial token rather than a duration, which is what keeps it quick
-         * without ending abruptly.
-         *
-         * This works with `freezeOnBlur` rather than against it: a screen is
-         * marked transitioning while it animates and only frozen once it has
-         * settled, so nothing freezes mid-slide.
+         * The spring is the app's own spatial token rather than a duration:
+         * stiffness 500 arrives as quickly as a 180ms curve and settles
+         * instead of stopping dead.
          */
         animation: 'shift',
-        // `spatialDefault`, not `spatialFast`. Stiffness 900 arrives and stops;
-        // 500 arrives just as quickly and settles, which is the difference
-        // between a jump and a movement.
-        transitionSpec: { animation: 'spring', config: Motion.spatialDefault },
+        /*
+         * `spatialSlow`, the slowest of the three spatial tokens. 900 arrives
+         * and stops; 500 is quick and correct; 260 is the one you actually
+         * watch — the screen travels far enough, and takes long enough, that
+         * the eye follows it instead of catching up afterwards.
+         *
+         * A spring rather than a duration on purpose: the ease-out is in the
+         * physics, so it decelerates into place rather than running a curve
+         * and halting at the end of it.
+         */
+        transitionSpec: { animation: 'spring', config: Motion.spatialSlow },
+        /*
+         * Not frozen, and this one was learned the hard way.
+         *
+         * Freezing a blurred tab stops it re-rendering, which sounds right and
+         * behaves wrong: a frozen screen defers its updates and flushes every
+         * one of them on return. Free on a light screen; on the dashboard it
+         * arrives as a visible blink.
+         *
+         * The tell was which screens felt smooth. The scanner — the one tab
+         * excluded from freezing, to protect its camera — was smooth.
+         * Community, light and frozen, was fine. The dashboard and the farm
+         * list, frozen and heavy, blinked.
+         *
+         * Staying live costs background renders instead, and the cards that
+         * made those expensive are memoised, so they are cheap now.
+         */
+        freezeOnBlur: false,
+        /*
+         * Still lazy: a tab nobody has opened should not be built at launch.
+         * The cost is that the first visit to each tab slides in a screen that
+         * is still mounting — once per tab, per session, and cheaper than it
+         * was now the heavy cards stop a parent render at their edge.
+         */
+        lazy: true,
       }}
     >
       {TABS.map(({ name, title, icon }) => (
@@ -77,7 +86,7 @@ export default function TabsLayout() {
         />
       ))}
     </Tabs>
-    <SahayakGateway />
+    <QuickAskHost />
     </>
   );
 }

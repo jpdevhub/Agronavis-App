@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useRouter, useSegments } from 'expo-router';
+import { JsStack } from '@/features/navigation/JsStack';
+import { Transition } from '@/features/navigation/transitions';
 import * as Linking from 'expo-linking';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +17,7 @@ import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { LoadingScreen, ScreenError } from '@/components/ui';
 import { readLanding, writeLanding, type Landing } from '@/features/auth/landingCache';
 import { ConnectivityProvider, NetworkBanner } from '@/shared/network';
+import { useAppFonts } from '@/features/typography/useAppFonts';
 import { useSyncOnReconnect } from '@/shared/offline';
 import { authApi } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -267,31 +270,46 @@ function AppShell() {
 
       <RouteGuard onResolving={setResolving} />
 
-      <Stack
+      <JsStack
         screenOptions={{
           headerShown: false,
-          animation: 'fade',
           /*
-           * Not frozen, for the reason set out in the tabs layout: a frozen
-           * screen defers its updates and flushes them on return, which the
-           * dashboard shows as a blink. Coming back from alerts was the clearest
-           * case. The cards it carries are memoised instead, so staying live
-           * costs little.
+           * Swipe from the edge to go back — on a phone. The native stack
+           * gives this on iOS only; here it is both platforms, driven by the
+           * same interpolator as the button, so a half-finished swipe lands
+           * where the finger left it rather than snapping.
+           *
+           * Off on the web, which has a back button and no edge to swipe
+           * from. It is not a missing feature there, it is a bug: the card
+           * wraps its content in a PanGestureHandler, and the library keeps
+           * that off the content with a negative `hitSlop` and a `failOffsetY`
+           * that gesture-handler's web build does not honour. The handler
+           * ends up over the whole card and swallows vertical scrolling —
+           * every pushed screen stopped scrolling in the browser, while the
+           * tabs kept working because the first card has no back gesture to
+           * enable.
            */
+          gestureEnabled: Platform.OS !== 'web',
+          // Direction comes from the preset, so a screen is dragged back the
+          // way it arrived.
+          ...Transition.fromRight,
         }}
       >
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(onboarding)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="crops/index" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="profile/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/edit" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/security" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/blocked" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="alerts/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="fires/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="root-zone/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="crop-health/index" options={{ animation: 'slide_from_right' }} />
+        <JsStack.Screen name="(auth)" />
+        <JsStack.Screen name="(onboarding)" />
+        <JsStack.Screen name="(tabs)" />
+        <JsStack.Screen name="crops/index" options={Transition.fromBottom} />
+        <JsStack.Screen name="profile/index" options={Transition.fromTop} />
+        <JsStack.Screen name="profile/edit" options={Transition.fromRight} />
+        <JsStack.Screen name="profile/security" options={Transition.fromRight} />
+        <JsStack.Screen name="profile/blocked" options={Transition.fromRight} />
+        <JsStack.Screen name="alerts/index" options={Transition.fromTop} />
+        <JsStack.Screen name="fires/index" options={Transition.fromRight} />
+        <JsStack.Screen name="root-zone/index" options={Transition.fromRight} />
+        <JsStack.Screen name="crop-health/index" options={Transition.fromRight} />
+        <JsStack.Screen name="search" options={Transition.fromBottom} />
+        <JsStack.Screen name="schemes/index" options={Transition.fromRight} />
+        <JsStack.Screen name="schemes/[id]" options={Transition.fromRight} />
         {/*
           Sahayak was the only full-screen route missing from this list.
           Expo Router still routed to it, but inside a Stack whose children
@@ -300,14 +318,15 @@ function AppShell() {
           blank and only appeared after switching to another app and back,
           because returning forced the layout it had never been given.
         */}
-        <Stack.Screen name="sahayak" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="weather-report" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="soil-report" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="fertiliser" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="legal/terms" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="legal/privacy" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="legal/security" options={{ animation: 'slide_from_bottom' }} />
-      </Stack>
+        <JsStack.Screen name="sahayak" options={Transition.fromRight} />
+        <JsStack.Screen name="weather-report" options={Transition.fromRight} />
+        <JsStack.Screen name="soil-report" options={Transition.fromRight} />
+        <JsStack.Screen name="fertiliser/index" options={Transition.fromRight} />
+        <JsStack.Screen name="fertiliser/dealer" options={Transition.fromBottom} />
+        <JsStack.Screen name="legal/terms" options={Transition.fromBottom} />
+        <JsStack.Screen name="legal/privacy" options={Transition.fromBottom} />
+        <JsStack.Screen name="legal/security" options={Transition.fromBottom} />
+      </JsStack>
 
       {/*
         Drawn OVER the navigator, never instead of it. Returning early here
@@ -333,6 +352,19 @@ function AppShell() {
   );
 }
 
+/**
+ * Holds the shell until the type is in memory.
+ *
+ * Only the shell: the providers above it start rehydrating the query cache
+ * and reading the session while the cuts load, so the two waits overlap
+ * instead of queueing. Rendering first and swapping the family underneath
+ * reflows every screen and jumps the text a frame in.
+ */
+function FontGate() {
+  const { ready } = useAppFonts();
+  return ready ? <AppShell /> : <LoadingScreen />;
+}
+
 export default function RootLayout() {
   return (
     <PersistQueryClientProvider
@@ -355,7 +387,7 @@ export default function RootLayout() {
         <ConnectivityProvider>
           <GestureHandlerRootView style={styles.root}>
             <NetworkBanner />
-            <AppShell />
+            <FontGate />
           </GestureHandlerRootView>
         </ConnectivityProvider>
       </SafeAreaProvider>

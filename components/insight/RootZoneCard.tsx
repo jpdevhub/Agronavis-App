@@ -1,202 +1,151 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
-import { Loader } from '@/components/ui';
-import { useWeather } from '@/hooks/useWeather';
-import { useFarmStore } from '@/store/useFarmStore';
-import { rootZoneState } from '@/features/insight/cardState';
+import { Colors, Elevation, Shape, Spacing } from '@/constants/theme';
+import { Shape as Morph } from '@/features/shapes';
+import { Home } from './homeType';
 
 /**
- * How much water is actually in the root zone, beside what the balance says.
+ * How much water the soil is actually holding.
  *
- * The irrigation advice is a calculation of water in and water out. This is
- * NASA measuring what is down there. Showing them together is the point — the
- * farmer can see when the two agree, and the app has already said so when they
- * do not.
+ * This is a measurement, not the water balance — NASA POWER reads the root
+ * zone directly, while the irrigation figure on the weather card is water in
+ * against water out. They can disagree, and when they do the farmer is told
+ * so rather than being handed whichever one the app happened to prefer.
  */
-function band(v: number): { label: string; ground: string; ink: string } {
-  if (v >= 0.6) return { label: 'Wet', ground: Colors.secondaryContainer, ink: Colors.onSecondaryContainer };
-  if (v >= 0.35) return { label: 'Adequate', ground: Colors.secondaryContainer, ink: Colors.onSecondaryContainer };
-  if (v >= 0.2) return { label: 'Drying', ground: Colors.tertiaryContainer, ink: Colors.onTertiaryContainer };
-  return { label: 'Dry', ground: Colors.errorContainer, ink: Colors.onErrorContainer };
-}
 
-function RootZoneCardInner() {
-  const router = useRouter();
-  const farmId = useFarmStore((s) => s.activeFarmId);
-  const fieldId = useFarmStore((s) => s.activeFieldId);
-  const { data: bundle, waterDeficitMm, isLoading } = useWeather(farmId, fieldId);
+const WATER = '#0b3d63';
 
-  // Most recent day POWER published a reading. It runs two to three days
-  // behind, so the date is shown rather than implied to be today.
-  const latest = [...(bundle?.solar ?? [])]
-    .reverse()
-    .find((d) => typeof d.soilWetnessRoot === 'number');
-
-  // Same reasoning as the fire card: never vanish. A missing reading is a
-  // thing worth saying, because NASA genuinely does not publish one for every
-  // day and the farmer should know that is why the number is absent.
-  // Decided in `cardState`, so each branch is asserted without rendering.
-  // See features/insight/__tests__/cardState.test.ts.
-  const state = rootZoneState({
-    // A mapped field, not merely a farm. A farm carries one pair of
-    // coordinates picked at sign-up, and reading the soil under that point
-    // tells a farmer about whatever happens to be there — which is not their
-    // crop until they have drawn where it grows.
-    hasField: Boolean(fieldId),
-    isLoading,
-    latest,
-    waterDeficitMm,
-  });
-
-  if (state.kind === 'no-field') {
-    return (
-      <View style={[styles.card, styles.quiet]}>
-        <View style={styles.head}>
-          <View style={[styles.badge, { backgroundColor: Colors.surfaceContainerHigh }]}>
-            <MaterialIcons name="water-drop" size={22} color={Colors.onSurfaceVariant} />
-          </View>
-          <View style={styles.headText}>
-            <Text style={styles.eyebrow}>ROOT ZONE WATER</Text>
-            <Text style={styles.headline}>Add your first plot</Text>
-          </View>
-        </View>
-        <Text style={styles.detail}>
-          Draw where your crop grows and this measures the water in its soil from
-          orbit — and warns you when the nights turn fungal.
-        </Text>
-      </View>
-    );
-  }
-
-  if (state.kind === 'loading') {
-    return (
-      <View style={[styles.card, styles.quiet]}>
-        <View style={styles.head}>
-          <View style={[styles.badge, { backgroundColor: Colors.surfaceContainerHigh }]}>
-            <Loader size={28} />
-          </View>
-          <View style={styles.headText}>
-            <Text style={styles.eyebrow}>ROOT ZONE WATER</Text>
-            <Text style={styles.headline}>Reading the satellite</Text>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (state.kind !== 'ready') {
-    return (
-      <View style={[styles.card, styles.quiet]}>
-        <View style={styles.head}>
-          <View style={[styles.badge, { backgroundColor: Colors.surfaceContainerHigh }]}>
-            <MaterialIcons name="water-drop" size={22} color={Colors.onSurfaceVariant} />
-          </View>
-          <View style={styles.headText}>
-            <Text style={styles.eyebrow}>ROOT ZONE WATER</Text>
-            <Text style={styles.headline}>No reading yet</Text>
-          </View>
-        </View>
-        <Text style={styles.detail}>
-          NASA publishes soil moisture two to three days behind, and not for every day. Your
-          irrigation advice still works from the water balance in the meantime.
-        </Text>
-      </View>
-    );
-  }
-
-  // `state.kind` is 'ready' past this point, so the reading is present.
-  const pct = state.pct!;
-  const tone = band(pct / 100);
-  const deficit = waterDeficitMm ?? null;
-
+function RootZoneCardInner({
+  percent,
+  band,
+  note,
+  noteTone = 'agrees',
+  measuredOn,
+  onPress,
+}: {
+  /** 0-100, or null when no pass has carried a reading. */
+  percent: number | null;
+  /** The reading in words, when there is one. */
+  band: string | null;
+  /** What the measurement means next to the water balance. Always said. */
+  note: string | null;
+  /** 'agrees' when the two readings line up, 'differs' when they do not. */
+  noteTone?: 'agrees' | 'differs';
+  measuredOn: string | null;
+  onPress: () => void;
+}) {
   return (
     <Pressable
-      onPress={() => router.push('/root-zone' as never)}
+      style={styles.card}
+      onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Root zone water ${pct} percent of saturation. Open soil water and disease watch.`}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      accessibilityLabel={
+        percent === null
+          ? 'Root zone water, no reading yet'
+          : `Root zone water ${percent} per cent of saturation${band ? `, ${band}` : ''}`
+      }
     >
       <View style={styles.head}>
-        <View style={[styles.badge, { backgroundColor: tone.ground }]}>
-          <MaterialIcons name="water-drop" size={22} color={tone.ink} />
-        </View>
+        <Morph name="clover" size={52} color={Colors.skyContainer}>
+          <MaterialIcons name="water-drop" size={24} color={WATER} />
+        </Morph>
+
         <View style={styles.headText}>
-          <Text style={styles.eyebrow}>ROOT ZONE WATER</Text>
-          <Text style={styles.headline}>
-            {pct}% <Text style={styles.headlineSoft}>of saturation</Text>
+          <Text style={Home.eyebrow}>ROOT ZONE WATER</Text>
+          <View style={styles.readingRow}>
+            <Text style={Home.reading}>{percent === null ? '—' : `${percent}%`}</Text>
+            <Text style={Home.readingUnit}>of saturation</Text>
+          </View>
+        </View>
+
+        {band ? (
+          <View style={styles.chip}>
+            <Text style={styles.chipText}>{band}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${Math.min(100, Math.max(0, percent ?? 0))}%` }]} />
+      </View>
+
+      {/*
+        Said whichever way it falls. A note that only appears on a
+        disagreement leaves the farmer unsure whether the quiet days mean
+        agreement or a missing reading.
+      */}
+      {note ? (
+        <View style={[styles.note, noteTone === 'differs' ? styles.noteDiffers : styles.noteAgrees]}>
+          <MaterialIcons
+            name={noteTone === 'differs' ? 'info' : 'check'}
+            size={20}
+            color={noteTone === 'differs' ? '#5c4200' : Colors.primary}
+            style={styles.noteIcon}
+          />
+          <Text
+            style={[styles.noteText, noteTone === 'differs' ? styles.noteInkDiffers : styles.noteInkAgrees]}
+          >
+            {note}
           </Text>
         </View>
-        <View style={[styles.pill, { backgroundColor: tone.ground }]}>
-          <Text style={[styles.pillText, { color: tone.ink }]}>{tone.label}</Text>
-        </View>
-      </View>
+      ) : null}
 
-      {/* The measurement as a bar, so a number becomes a position. */}
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${Math.min(100, pct)}%`, backgroundColor: tone.ink }]} />
-      </View>
-
-      <Text style={styles.detail}>
-        {deficit !== null && deficit > 4
-          ? `The water balance shows a ${Math.round(deficit)} mm shortfall. ${
-              state.disagreement === 'wetter-than-balance'
-                ? 'The measurement disagrees — dig before you irrigate.'
-                : 'The measurement agrees.'
-            }`
-          : 'Measured by satellite, not worked out from rainfall.'}
+      <Text style={[Home.provenance, styles.provenance]}>
+        NASA POWER{measuredOn ? ` · measured ${measuredOn}` : ''} · runs 2–3 days behind
       </Text>
-
-      <Text style={styles.source}>NASA POWER · measured {state.measuredOn}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Shape.extraLarge,
     padding: Spacing.lg,
-    gap: Spacing.md,
+    borderRadius: Shape.extraLarge,
     backgroundColor: Colors.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: Colors.outlineVariant,
     ...Elevation.level1,
   },
-  pressed: { opacity: 0.9 },
-  quiet: { gap: Spacing.sm },
-  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  badge: {
-    width: 44,
-    height: 44,
-    borderRadius: Shape.full,
-    alignItems: 'center',
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  headText: { flex: 1, minWidth: 0 },
+  readingRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  chip: {
+    height: 28,
+    paddingHorizontal: Spacing.md,
+    borderRadius: 14,
     justifyContent: 'center',
+    backgroundColor: Colors.secondaryContainer,
   },
-  headText: { flex: 1, gap: 2 },
-  eyebrow: { ...Type.labelSmall, color: Colors.onSurfaceVariant, letterSpacing: 1.2 },
-  headline: { ...TypeEmphasized.titleLarge, color: Colors.onSurface },
-  headlineSoft: { ...Type.bodyMedium, color: Colors.onSurfaceVariant },
-  pill: { paddingHorizontal: Spacing.md, height: 28, borderRadius: Shape.full, justifyContent: 'center' },
-  pillText: { ...Type.labelLarge },
-
+  chipText: { fontSize: 13, lineHeight: 18, fontWeight: '800', color: '#344b40' },
   track: {
+    marginTop: Spacing.md,
     height: 10,
-    borderRadius: Shape.full,
-    backgroundColor: Colors.surfaceContainerHigh,
+    borderRadius: 5,
     overflow: 'hidden',
+    backgroundColor: Colors.surfaceContainerHigh,
   },
-  fill: { height: '100%', borderRadius: Shape.full },
-
-  detail: { ...Type.bodyMedium, color: Colors.onSurfaceVariant },
-  source: { ...Type.bodySmall, color: Colors.outline },
+  fill: { height: 10, borderRadius: 5, backgroundColor: WATER },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: Spacing.md,
+    paddingVertical: 10,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Shape.large,
+  },
+  noteDiffers: { backgroundColor: '#ffdf9e' },
+  noteAgrees: { backgroundColor: Colors.secondaryContainer },
+  noteIcon: { paddingTop: 1 },
+  noteText: { flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  noteInkDiffers: { color: '#2a1f00' },
+  noteInkAgrees: { color: Colors.onSecondaryContainer },
+  /** The bar and the footnote are different kinds of fact; keep them apart. */
+  provenance: { marginTop: Spacing.sm },
 });
 
 /*
- * Memoised because the dashboard above it re-renders often and this does not
- * depend on anything it passes down — it has its own queries. Without this,
- * every dashboard render re-ran this subtree's hooks and rebuilt its tree for
- * no change at all.
+ * Memoised: the dashboard above re-renders often and this takes no props from
+ * it — it has its own queries. Without this, every dashboard render re-ran
+ * this subtree's hooks and rebuilt its tree for no change.
  */
 export const RootZoneCard = memo(RootZoneCardInner);

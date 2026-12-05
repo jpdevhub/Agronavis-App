@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -19,6 +19,7 @@ import { EmptyState, Loader, NavScrim } from '@/components/ui';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Layout } from '@/constants/layout';
 import { useNotifications } from '@/hooks/useNotifications';
+import { CATEGORIES, groupAlerts, type Category } from '@/features/alerts/grouping';
 
 /** Which icon an alert wears, by the kind of thing it is about. */
 const LOOK: Record<string, keyof typeof MaterialIcons.glyphMap> = {
@@ -132,6 +133,17 @@ export default function AlertsScreen() {
   const { notifications, unread, isLoading, error, refetch, markRead, markAllRead, isMarkingAll } =
     useNotifications();
   const [refreshing, setRefreshing] = useState(false);
+  const [category, setCategory] = useState<Category>('all');
+
+  /**
+   * What needs doing first, then everything else by when it happened.
+   * Not a plain sort by date: a warning that still needs acting on belongs
+   * at the top however long it has sat there.
+   */
+  const sections = useMemo(
+    () => groupAlerts(notifications, category),
+    [notifications, category],
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -201,28 +213,59 @@ export default function AlertsScreen() {
           />
         </ScrollView>
       ) : (
-        <ScrollView
-          contentContainerStyle={[Layout.content, styles.list, { paddingBottom: insets.bottom + Spacing.xxxl }]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
-          }
-        >
-          {notifications.map((alert, i) => (
-            <AlertRow
-              key={alert.id}
-              alert={alert}
-              index={i}
-              onPress={() => {
-                if (!alert.read) markRead(alert.id);
-              }}
-            />
-          ))}
-        </ScrollView>
+        <>
+          {/* By what it is about: a farmer checking prices is not also
+              asking about blight. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
+            contentContainerStyle={styles.filterRow}
+          >
+            {CATEGORIES.map(({ key, label }) => {
+              const on = key === category;
+              return (
+                <Pressable
+                  key={key}
+                  onPress={() => setCategory(key)}
+                  style={[styles.filter, on ? styles.filterOn : styles.filterOff]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                >
+                  <Text style={[styles.filterText, on && styles.filterTextOn]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <ScrollView
+            contentContainerStyle={[Layout.content, styles.list, { paddingBottom: insets.bottom + Spacing.xxxl }]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
+              />
+            }
+          >
+            {sections.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <Text style={styles.sectionTitle}>{section.title}</Text>
+                {section.alerts.map((alert, i) => (
+                  <AlertRow
+                    key={alert.id}
+                    alert={alert}
+                    index={i}
+                    onPress={() => {
+                      if (!alert.read) markRead(alert.id);
+                    }}
+                  />
+                ))}
+              </View>
+            ))}
+          </ScrollView>
+        </>
       )}
       <NavScrim />
     </View>
@@ -231,6 +274,21 @@ export default function AlertsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.surface },
+
+  // What it is about
+  filterScroll: { flexGrow: 0 },
+  filterRow: { gap: Spacing.sm, paddingHorizontal: Spacing.xl, paddingBottom: Spacing.md },
+  filter: { height: 36, borderRadius: Shape.medium, paddingHorizontal: 14, justifyContent: 'center' },
+  filterOn: { backgroundColor: Colors.secondaryContainer },
+  filterOff: { borderWidth: 1, borderColor: Colors.outlineVariant },
+  filterText: { ...Type.labelLarge, color: Colors.onSurfaceVariant },
+  filterTextOn: { ...TypeEmphasized.labelLarge, color: Colors.onSecondaryContainer },
+
+  section: { gap: Spacing.sm },
+  sectionTitle: {
+    ...TypeEmphasized.labelSmall, color: Colors.onSurfaceVariant,
+    letterSpacing: 1, marginTop: Spacing.md,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Loader, NavScrim } from '@/components/ui';
 import { SoilProfile } from '@/components/insight/SoilProfile';
+import { SaturationScale } from '@/components/insight/SaturationScale';
+import { IrrigationCheck } from '@/components/insight/IrrigationCheck';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Layout } from '@/constants/layout';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -172,6 +174,12 @@ export default function RootZoneScreen() {
                   </Text>
                 </View>
                 <Text style={styles.heroBody}>{band(zone.pct! / 100).meaning}</Text>
+                {/*
+                  The figure alone means little — 59% is comfortable for most
+                  crops and waterlogged for a few. The bands are what make it
+                  readable.
+                */}
+                <SaturationScale percent={zone.pct} />
               </View>
             )}
           </View>
@@ -195,22 +203,20 @@ export default function RootZoneScreen() {
             </View>
           ) : null}
 
-          {/* ── Against the water balance ───────────────────────────────── */}
-          {waterDeficitMm !== null && zone.kind === 'ready' ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Alongside the irrigation advice</Text>
-              <Text style={styles.cardBody}>
-                {waterDeficitMm > 0
-                  ? `The balance of rain in and evaporation out says this field is ${Math.round(waterDeficitMm)} mm short. `
-                  : 'The balance of rain in and evaporation out says this field is not short of water. '}
-                {zone.disagreement === 'wetter-than-balance'
-                  ? 'The satellite disagrees — it still measures a wet root zone, which usually means recent rain the balance has not caught up with. Dig before you irrigate.'
-                  : zone.disagreement === 'drier-than-balance'
-                    ? 'The satellite disagrees — it measures dry soil despite the balance looking fine. Trust the spade over both.'
-                    : 'The measurement agrees with the calculation.'}
-              </Text>
-            </View>
-          ) : null}
+          {/*
+            Two independent answers to one question, side by side.
+            Said as prose it read as a single hedged paragraph; as two
+            columns it is visible at a glance that these are separate
+            readings, which is what makes their agreement worth anything.
+          */}
+          <Text style={styles.section}>Irrigation check</Text>
+
+          <IrrigationCheck
+            deficitMm={waterDeficitMm}
+            measuredPercent={zone.pct}
+            measuredBand={zone.band}
+            disagreement={zone.disagreement}
+          />
 
           {/* ── Fungal risk ─────────────────────────────────────────────── */}
           <Text style={styles.section}>Disease watch</Text>

@@ -1,11 +1,16 @@
 import { Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Layout } from '@/constants/layout';
+import { useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useFertiliserPlan } from '@/hooks/useFertiliserPlan';
+import { buildSchedule, currentDose } from '@/features/fertiliser/schedule';
+import { useDoneDoses } from '@/features/fertiliser/useDoneDoses';
+import { DoseCard } from '@/features/fertiliser/DoseCard';
+import { DueCard } from '@/features/fertiliser/DueCard';
 import { useFarmStore } from '@/store/useFarmStore';
 import { EmptyState, Loader, ScreenError } from '@/components/ui';
 
@@ -17,12 +22,57 @@ import { EmptyState, Loader, ScreenError } from '@/components/ui';
  * of nitrogen, that the district tests low so the scheme adds a quarter, and
  * that urea is 46% nitrogen, can check it against what the shop tells them.
  */
+/**
+ * Published maximum retail prices, per bag.
+ *
+ * Shown because overcharging on subsidised fertiliser is common and a farmer
+ * holding the printed figure can say so at the counter. A product with no
+ * published price shows its weight rather than a guess at a price.
+ */
+const MRP: Record<string, { bagKg: number; rupees: number }> = {
+  urea: { bagKg: 45, rupees: 266.5 },
+  dap: { bagKg: 50, rupees: 1350 },
+};
+
+function priceNoteFor(dose: { products: { name: string; bags: number; kg: number }[] }): string | null {
+  const lead = dose.products[0];
+  if (!lead) return null;
+  const price = MRP[lead.name.toLowerCase().split(/[^a-z]/)[0]];
+  if (!price) return `${lead.kg} kg`;
+  const total = price.rupees * lead.bags;
+  return `${price.bagKg} kg bags · ₹${total.toFixed(2)} at MRP`;
+}
+
 export default function FertiliserScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const goBack = useGoBack();
   const activeFieldId = useFarmStore((s) => s.activeFieldId);
   const { data, unprofiled, isLoading, isError, refetch } = useFertiliserPlan(activeFieldId);
+  const { done, toggle } = useDoneDoses();
   const [refreshing, setRefreshing] = useState(false);
+
+  /**
+   * The season laid out, rather than one total.
+   *
+   * A farmer does not buy and spread the whole plan in one go, and doing so
+   * is the mistake the total invites: nitrogen applied at sowing is largely
+   * gone by the time the crop can use it.
+   */
+  const schedule = useMemo(
+    () =>
+      data
+        ? buildSchedule({
+            plan: data.plan,
+            sownOn: data.sownOn,
+            fieldId: data.fieldId,
+            cropName: data.crop.name,
+            doneIds: done,
+          })
+        : [],
+    [data, done],
+  );
+  const next = useMemo(() => currentDose(schedule), [schedule]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -39,10 +89,11 @@ export default function FertiliserScreen() {
           <MaterialIcons name="arrow-back" size={22} color={Colors.onSurface} />
         </Pressable>
         <View style={styles.headerText}>
-          <Text style={styles.title} numberOfLines={1}>What to buy</Text>
+          <Text style={styles.title} numberOfLines={1}>Fertiliser plan</Text>
           {data ? (
             <Text style={styles.subtitle} numberOfLines={1}>
-              {data.crop.name} · {data.fieldName} · {data.areaAcres} acres
+              {data.fieldName} · {data.crop.name} ·{' '}
+              {data.areaAcres.toFixed(data.areaAcres < 10 ? 2 : 1)} acres
             </Text>
           ) : null}
         </View>
@@ -78,7 +129,35 @@ export default function FertiliserScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
           }
         >
-          <Text style={styles.section}>Buy this</Text>
+          {next ? (
+            <DueCard
+              dose={next}
+              priceNote={priceNoteFor(next)}
+              perPit={null}
+              weather={null}
+              onDone={() => toggle(next.id)}
+              onDealer={() => router.push('/fertiliser/dealer' as never)}
+            />
+          ) : null}
+
+          <View style={styles.seasonHead}>
+            <Text style={styles.season}>This season</Text>
+            <Text style={styles.seasonCount}>
+              {schedule.length} dose{schedule.length === 1 ? '' : 's'}
+            </Text>
+          </View>
+          <View style={styles.doses}>
+            {schedule.map((dose, i) => (
+              <DoseCard
+                key={dose.id}
+                dose={dose}
+                last={i === schedule.length - 1}
+                onToggle={() => toggle(dose.id)}
+              />
+            ))}
+          </View>
+
+          <Text style={styles.section}>The whole season</Text>
           {data.plan.products.map((p) => (
             <View key={p.name} style={styles.product}>
               <View style={styles.productTop}>
@@ -141,6 +220,31 @@ const styles = StyleSheet.create({
   subtitle: { ...Type.bodySmall, color: Colors.onSurfaceVariant, marginTop: 1 },
 
   scroll: { paddingHorizontal: Spacing.xl, gap: Spacing.sm },
+
+  // What is owed now
+  due: {
+    backgroundColor: Colors.primaryFixed, borderRadius: Shape.extraLarge,
+    padding: Spacing.lg, gap: Spacing.sm, marginTop: Spacing.sm,
+  },
+  dueEyebrow: { ...TypeEmphasized.labelSmall, color: Colors.onPrimaryFixedVariant, letterSpacing: 1 },
+  dueRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.md },
+  dueBags: { ...TypeEmphasized.displaySmall, color: Colors.onPrimaryFixed },
+  dueText: { flex: 1, minWidth: 0 },
+  dueName: { ...TypeEmphasized.titleMedium, color: Colors.onPrimaryFixed },
+  dueKg: { ...Type.bodySmall, color: Colors.onPrimaryFixedVariant },
+  dealerBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    minHeight: 48, borderRadius: Shape.full, backgroundColor: Colors.primary,
+  },
+  dealerText: { ...TypeEmphasized.labelLarge, color: Colors.onPrimary },
+
+  doses: { gap: 0 },
+  seasonHead: {
+    flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between',
+    marginTop: Spacing.lg, gap: Spacing.md,
+  },
+  season: { ...TypeEmphasized.titleLarge, color: Colors.onSurface },
+  seasonCount: { ...Type.bodyMedium, color: Colors.onSurfaceVariant },
   section: {
     ...TypeEmphasized.titleSmall, color: Colors.onSurfaceVariant,
     marginTop: Spacing.lg, marginBottom: Spacing.xs,

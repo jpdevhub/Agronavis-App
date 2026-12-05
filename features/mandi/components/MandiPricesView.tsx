@@ -4,7 +4,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { MandiPrice } from '@agronavis/shared-types';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
-import { SAHAYAK_FAB_SPACE } from '@/features/sahayak';
 import { useMandiSearch } from '../useMandiSearch';
 import { MandiFilterModal } from './MandiFilterModal';
 
@@ -86,7 +85,7 @@ export function MandiPricesView() {
         // stayed stuck behind the bar.
         contentContainerStyle={[
           styles.list,
-          { paddingBottom: tabBarHeight + SAHAYAK_FAB_SPACE + Spacing.xl },
+          { paddingBottom: tabBarHeight + Spacing.xl },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={

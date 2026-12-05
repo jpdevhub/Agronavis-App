@@ -19,6 +19,8 @@ import { Button, Card, EmptyState, Loader, Skeleton } from '@/components/ui';
 import { Colors, Radii, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Layout } from '@/constants/layout';
 import { readCapture, releaseCapture } from '@/features/scan';
+import { Diagnosis } from '@/features/scan/Diagnosis';
+import { useFarmFields } from '@/hooks/useFarmFields';
 import { useDiseaseLibrary } from '@/hooks/useDiseaseLibrary';
 import { cropApi, storageApi } from '@/services/endpoints';
 import { useFarmStore } from '@/store/useFarmStore';
@@ -61,6 +63,24 @@ export default function ScanResultScreen() {
   const [cropType, setCropType] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
+
+  /**
+   * The library entry for what the model said, which is where the treatment
+   * lives. The model answers with its own class key; the library is keyed by
+   * the same, so this is a lookup rather than a guess at the name.
+   */
+  const matched = useMemo(
+    () => diseases.find((d) => d.classKey === best?.classKey) ?? null,
+    [diseases, best?.classKey],
+  );
+
+  /** The plot a scan is filed against, named rather than numbered. */
+  const { data: fields } = useFarmFields();
+  const activeFieldId = useFarmStore((s) => s.activeFieldId);
+  const activeFieldName = useMemo(
+    () => fields?.find((f) => f.id === activeFieldId)?.name ?? null,
+    [fields, activeFieldId],
+  );
 
   const cropTypes = useMemo(
     () => Array.from(new Set(diseases.map((d) => d.cropType))).sort(),
@@ -168,34 +188,20 @@ export default function ScanResultScreen() {
                 in good light, then try again.
               </Text>
             </Card>
-          ) : best ? (
-            <Card variant="filled" style={styles.notice}>
-              <View style={styles.noticeHead}>
-                <MaterialIcons
-                  name={best.healthy ? 'check-circle' : 'coronavirus'}
-                  size={20}
-                  color={best.healthy ? Colors.primary : Colors.onTertiaryContainer}
-                />
-                <Text style={styles.noticeTitle}>
-                  {best.crop} · {best.condition}
-                </Text>
-              </View>
-              <Text style={styles.noticeBody}>
-                {result?.confident
-                  ? `${Math.round(best.confidence * 100)}% confident.`
-                  : `Only ${Math.round(best.confidence * 100)}% confident — read this as a hint, not a diagnosis.`}
-                {result && result.predictions.length > 1
-                  ? ` Next closest: ${result.predictions
-                      .slice(1)
-                      .map((p) => `${p.condition} ${Math.round(p.confidence * 100)}%`)
-                      .join(', ')}.`
-                  : ''}
-              </Text>
-              <Text style={styles.noticeBody}>
-                Confirm it against the library below before spraying. A photograph cannot tell you
-                the dose, and the wrong treatment costs more than the disease.
-              </Text>
-            </Card>
+            ) : best && imageUri ? (
+              <Diagnosis
+                imageUri={imageUri}
+                best={best}
+                others={result?.predictions.slice(1) ?? []}
+                reference={matched}
+                fieldName={activeFieldName}
+                saving={save.status === 'saving'}
+                // Always false here: a saved scan returns its own confirmation
+                // screen above, so this branch is only ever the unsaved one.
+                saved={false}
+                onSave={() => { if (matched) void recordAs(matched); }}
+                onSaveElsewhere={() => setOpenId(null)}
+              />
           ) : (
             <Card variant="filled" style={styles.notice}>
               <View style={styles.noticeHead}>
