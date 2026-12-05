@@ -393,7 +393,7 @@ export default function DashboardScreen() {
                 // Straight to what the satellite saw once there is a reading;
                 // the farm list is the right place only before there is one.
                 onOpen={() => router.push((vigour.kind === 'ready' ? '/crop-health' : '/(tabs)/farm') as never)}
-                onAddTest={openSoilReport}
+                onAddTest={() => router.push('/soil/add')}
                 onAddCrop={() => router.push('/crops' as never)}
                 onBestCrop={() => router.push({ pathname: '/crops', params: { sort: 'profit' } } as never)}
               />

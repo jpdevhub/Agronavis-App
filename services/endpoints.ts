@@ -147,6 +147,15 @@ export interface SoilReading {
   organicCarbon?: number;
   moistureLevel?: number;
   testedDate?: string;
+  electricalConductivity?: number;
+  sulphur?: number;
+  zinc?: number;
+  boron?: number;
+  iron?: number;
+  manganese?: number;
+  copper?: number;
+  labName?: string;
+  enteredBy?: 'typed' | 'scanned' | 'sensor';
 }
 
 export const weatherApi = {
