@@ -39,7 +39,20 @@ export function Pager({
     ref.current?.scrollTo({ x: index * width, animated: true });
   }, [index, width]);
 
-  const onMomentumEnd = useCallback(
+  /**
+   * Driven by `onScroll`, not by the end of a drag.
+   *
+   * React Native Web emits neither `onMomentumScrollEnd` nor
+   * `onScrollEndDrag` — both are native gesture events — so a swipe in the
+   * browser moved the pages and left the control behind, still pointing at
+   * the page you had left.
+   *
+   * `onScroll` fires on every platform. The guard is the settled page: a
+   * scroll this component caused reports the page it already knows about and
+   * stops there, so the control and the swipe cannot drive each other round
+   * in a loop.
+   */
+  const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const page = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width));
       if (page === settled.current) return;
@@ -58,10 +71,9 @@ export function Pager({
       // The pages are full-width children; the content container must not
       // clamp them the way a reading column would.
       style={styles.scroll}
-      onMomentumScrollEnd={onMomentumEnd}
-      // The web has no momentum phase, so the settle has to be read from the
-      // end of the drag as well or a swipe there never reports a new page.
-      onScrollEndDrag={onMomentumEnd}
+      onScroll={onScroll}
+      // 16ms: the page only changes when the offset crosses a half-width, so
+      // this is about following the finger, not about redrawing.
       scrollEventThrottle={16}
     >
       {children.map((child, i) => (

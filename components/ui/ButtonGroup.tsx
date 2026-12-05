@@ -111,7 +111,10 @@ function Segment({
 
 const styles = StyleSheet.create({
   group: { flexDirection: 'row', gap: 2 },
-  press: { flexShrink: 1 },
+  // Each segment takes an equal share of the row. The design has the group
+  // spanning its container, and segments sized to their own labels left a
+  // ragged end wherever one word was shorter than the others.
+  press: { flex: 1 },
   segment: {
     // 48, as the design has it: the group is a primary control on the screens
     // that carry it, not a filter bar.
