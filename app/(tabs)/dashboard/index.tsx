@@ -1,5 +1,5 @@
 import {
-  View, Text, ScrollView, TouchableOpacity, Pressable,
+  View, Text, ScrollView, TouchableOpacity,
   StyleSheet, StatusBar, RefreshControl, Image,
 } from 'react-native';
 import { useCallback, useMemo, useState, useEffect } from 'react';
@@ -31,9 +31,13 @@ import { useActiveCrops } from '@/hooks/useActiveCrops';
 import { useTimelineTasks } from '@/hooks/useTimelineTasks';
 import { useWeather } from '@/hooks/useWeather';
 import { useFertiliserPlan } from '@/hooks/useFertiliserPlan';
+import { buildSchedule, currentDose } from '@/features/fertiliser/schedule';
 import { useSoilHealth } from '@/hooks/useSoilHealth';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useFarmStore } from '@/store/useFarmStore';
+
+/** "Fri, 20 Nov" — the shape a date takes everywhere on this screen. */
+const DUE = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
 function Skeleton({ width, height, borderRadius = 8 }: { width: number | string; height: number; borderRadius?: number }) {
   return (
@@ -152,6 +156,26 @@ export default function DashboardScreen() {
   const { levels, isLoading: soilLoading, isRegional, hasNoCoverage } = useSoilHealth();
   const { current: weather, data: weatherBundle, waterDeficitMm, isLoading: weatherLoading, refetch: refetchWeather } = useWeather(activeFarmId, activeFieldId);
   const { data: fertiliser } = useFertiliserPlan(activeFieldId);
+  /**
+   * The next dose in a line. The card shows what to do next, not an
+   * inventory — "9 bags of urea, today" is the sentence; the full list
+   * belongs on the plan itself.
+   */
+  const fertiliserNext = useMemo(() => {
+    if (!fertiliser) return null;
+    const schedule = buildSchedule({
+      plan: fertiliser.plan,
+      sownOn: fertiliser.sownOn,
+      fieldId: fertiliser.fieldId,
+      cropName: fertiliser.crop.name,
+    });
+    const next = currentDose(schedule);
+    const lead = next?.products[0];
+    if (!next || !lead) return null;
+    const when =
+      next.status === 'today' ? 'today' : next.status === 'due' ? 'overdue' : DUE.format(next.date);
+    return `${lead.bags} bags of ${lead.name.toLowerCase()}, ${when}`;
+  }, [fertiliser]);
   const { unread, refetch: refetchAlerts } = useNotifications();
 
 
@@ -359,6 +383,8 @@ export default function DashboardScreen() {
                 name={activeField.name}
                 areaAcres={activeField.areaAcres}
                 crop={cropByField[activeField.id]}
+            fertiliser={fertiliserNext}
+            onFertiliser={() => router.push('/fertiliser' as never)}
                 levels={levels}
                 sourceLabel={
                   hasNoCoverage ? 'No survey here' : isRegional ? 'District estimate' : 'Your soil test'
@@ -417,35 +443,6 @@ export default function DashboardScreen() {
 
           </>
         )}
-
-        {/* What to buy, for the crop already in the ground. Sits with the
-            season's work rather than with the satellites: it is a thing to act
-            on, not a reading. */}
-        {fertiliser ? (
-          <Pressable
-            style={styles.fertCard}
-            onPress={() => router.push('/fertiliser' as never)}
-            accessibilityRole="button"
-            accessibilityLabel={`What to buy for ${fertiliser.crop.name}`}
-          >
-            <View style={styles.fertIcon}>
-              <MaterialIcons name="science" size={20} color={Colors.onPrimaryContainer} />
-            </View>
-            <View style={styles.fertText}>
-              <Text style={styles.fertTitle} numberOfLines={1}>
-                Fertiliser for {fertiliser.crop.name}
-              </Text>
-              <Text style={styles.fertSub} numberOfLines={1}>
-                {fertiliser.plan.products.length > 0
-                  ? fertiliser.plan.products
-                      .map((pr) => `${pr.bags} bag${pr.bags === 1 ? '' : 's'} ${pr.name}`)
-                      .join(' · ')
-                  : 'Worked out for this field'}
-              </Text>
-            </View>
-            <MaterialIcons name="arrow-forward" size={18} color={Colors.primary} />
-          </Pressable>
-        ) : null}
 
         <SectionHead title="From the satellites" aside="this field" />
 

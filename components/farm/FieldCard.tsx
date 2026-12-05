@@ -19,6 +19,8 @@ export function FieldCard({
   onAddCrop,
   onBestCrop,
   sourceLabel,
+  fertiliser,
+  onFertiliser,
   canAddTest,
   onOpen,
   onAddTest,
@@ -30,6 +32,9 @@ export function FieldCard({
   levels: { nitrogen: NutrientLevel | 'N/A'; phosphorus: NutrientLevel | 'N/A'; potassium: NutrientLevel | 'N/A' };
   /** Where the reading came from, said plainly. */
   sourceLabel: string;
+  /** What the next dose is, in a line — "9 bags of urea, today". */
+  fertiliser?: string | null;
+  onFertiliser?: () => void;
   canAddTest: boolean;
   onOpen: () => void;
   onAddTest: () => void;
@@ -91,6 +96,26 @@ export function FieldCard({
         <NutrientBar nutrient="potassium" level={levels.potassium} />
       </View>
 
+      {/* The plan belongs under the nutrients that produced it: a farmer
+          reading "nitrogen low" is already asking what to do about it, and
+          the answer should not be further down the screen. Filled, because
+          it is the one row here that is an instruction. */}
+      {fertiliser && onFertiliser ? (
+        <Pressable
+          style={styles.plan}
+          onPress={onFertiliser}
+          accessibilityRole="button"
+          accessibilityLabel={`Fertiliser plan. Next: ${fertiliser}`}
+        >
+          <MaterialIcons name="eco" size={20} color={Colors.onPrimary} />
+          <View style={styles.planText}>
+            <Text style={styles.planTitle}>Fertiliser plan</Text>
+            <Text style={styles.planNext} numberOfLines={1}>Next: {fertiliser}</Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={20} color={Colors.onPrimary} />
+        </Pressable>
+      ) : null}
+
       {canAddTest ? (
         <Pressable
           style={styles.addTest}
@@ -108,6 +133,15 @@ export function FieldCard({
 }
 
 const styles = StyleSheet.create({
+  plan: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    backgroundColor: Colors.primary, borderRadius: Shape.large,
+    paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
+  },
+  planText: { flex: 1, minWidth: 0 },
+  planTitle: { ...TypeEmphasized.titleSmall, color: Colors.onPrimary },
+  planNext: { ...Type.bodySmall, color: Colors.onPrimary, opacity: 0.9 },
+
   card: {
     gap: Spacing.md,
     padding: Spacing.lg,
