@@ -233,10 +233,16 @@ export default function AlertsScreen() {
                     key={key}
                     onPress={() => setCategory(key)}
                     disabled={empty}
-                    style={[styles.filter, on ? styles.filterOn : styles.filterOff, empty && styles.filterEmpty]}
+                    style={[
+                      styles.filter,
+                      on ? styles.filterOn : styles.filterOff,
+                      on && styles.filterOnPad,
+                      empty && styles.filterEmpty,
+                    ]}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on, disabled: empty }}
                   >
+                    {on && <MaterialIcons name="check" size={18} color={Colors.onSecondaryContainer} />}
                     <Text style={[styles.filterText, on && styles.filterTextOn]} numberOfLines={1}>
                       {label}{count > 0 && key !== 'all' ? `  ${count}` : ''}
                     </Text>
@@ -288,11 +294,15 @@ const styles = StyleSheet.create({
   // The cap goes on a wrapper, never on a horizontal scroller's content
   // container: capping that is what squeezed six chips into one width.
   filterWrap: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
-  filterRow: { gap: Spacing.sm, paddingBottom: Spacing.md, paddingHorizontal: Spacing.xl },
+  filterRow: { paddingBottom: Spacing.md, paddingHorizontal: Spacing.xl },
   filter: {
-    height: 36, borderRadius: Shape.medium, paddingHorizontal: 14,
-    justifyContent: 'center', flexShrink: 0,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    height: 40, borderRadius: Shape.medium, paddingHorizontal: 14,
+    // A margin rather than the row's `gap`, so the spacing cannot depend on
+    // flex-gap support, and rigid so a full row never compresses to fit.
+    marginRight: Spacing.sm, flexGrow: 0, flexShrink: 0,
   },
+  filterOnPad: { paddingLeft: 10 },
   filterOn: { backgroundColor: Colors.secondaryContainer },
   filterOff: { borderWidth: 1, borderColor: Colors.outlineVariant },
   filterEmpty: { opacity: 0.38 },

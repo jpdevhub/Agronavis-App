@@ -14,6 +14,16 @@ import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { holdCapture } from '@/features/scan';
 import { Loader } from '@/components/ui';
 
+/**
+ * The crop picker floats over the preview, and the aiming frame is placed as a
+ * percentage of the area below it. Both need the same numbers: the frame's
+ * inset used to be taken from the top of the camera, which on a normal phone
+ * put its top corners at around 125pt — straight through a bar occupying 96 to
+ * 136. The brackets were drawn across the chips.
+ */
+const CROP_BAR_TOP    = 96;
+const CROP_BAR_HEIGHT = 40;
+
 const CORNER_SIZE  = 44;
 const CORNER_THICK = 4;
 const CORNER_COLOR = Colors.primaryContainer;
@@ -23,6 +33,17 @@ export default function ScanScreen() {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const router  = useRouter();
   const cameraRef = useRef<CameraView>(null);
+  /**
+   * The browser's camera stream, held while the element showing it is alive.
+   *
+   * On web the only handle on the hardware is the MediaStream hanging off the
+   * <video> element, and unmounting the view does not stop its tracks. Looking
+   * the element up at teardown is too late: React removes it from the document
+   * in the commit, and passive effects run after that, so the query comes back
+   * empty and the tracks are left running with the indicator lit. Remembering
+   * the stream while it is still attached is what makes it stoppable later.
+   */
+  const webStream = useRef<MediaStream | null>(null);
 
   // A share of the height works in portrait, where there is plenty of it.
   // Landscape has barely 400dp to divide, and giving a quarter of that to
@@ -44,6 +65,26 @@ export default function ScanScreen() {
    */
   const [isFocused, setIsFocused] = useState(false);
   const [isForeground, setIsForeground] = useState(true);
+
+  /**
+   * Stop the browser's camera.
+   *
+   * The remembered stream is what does the work — it outlives the <video>
+   * being removed from the document. The sweep after it catches a stream that
+   * appeared without the poll above seeing it, and clears the element so a
+   * stale srcObject cannot be resumed. No-op off the web, where there is no
+   * document to query and the native release is `pausePreview`.
+   */
+  const stopWebCamera = useCallback(() => {
+    if (Platform.OS !== 'web') return;
+    webStream.current?.getTracks().forEach((track) => track.stop());
+    webStream.current = null;
+    for (const video of Array.from(document.querySelectorAll('video'))) {
+      const stream = (video as HTMLVideoElement).srcObject as MediaStream | null;
+      stream?.getTracks().forEach((track) => track.stop());
+      (video as HTMLVideoElement).srcObject = null;
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -67,8 +108,10 @@ export default function ScanScreen() {
          * render at all. The conditional mount below stays as the backstop.
          */
         cameraRef.current?.pausePreview();
+        // Before the re-render takes the <video> away, not after.
+        stopWebCamera();
       };
-    }, []),
+    }, [stopWebCamera]),
   );
 
   // Leaving the app entirely has to release it too. Without this the indicator
@@ -80,27 +123,36 @@ export default function ScanScreen() {
       // Same reasoning as the blur above: say so rather than wait to be
       // re-rendered. A camera left bound behind a locked screen keeps the
       // indicator lit, which is alarming and fair enough.
-      if (!active) cameraRef.current?.pausePreview();
+      if (!active) {
+        cameraRef.current?.pausePreview();
+        stopWebCamera();
+      }
     });
     return () => sub.remove();
-  }, []);
+  }, [stopWebCamera]);
 
   const cameraLive = isFocused && isForeground;
 
-  /**
-   * On the web, unmounting the view does not reliably stop the underlying
-   * MediaStream, and the browser keeps showing the recording indicator. The
-   * tracks have to be stopped by hand. Harmless on native, where there is no
-   * document to query.
-   */
+  // Grab the stream as soon as the preview has one, so there is something to
+  // stop later. Polling because the element appears when expo-camera is ready,
+  // with nothing to subscribe to; it stops at the first hit.
   useEffect(() => {
-    if (cameraLive || Platform.OS !== 'web') return;
-    for (const video of Array.from(document.querySelectorAll('video'))) {
-      const stream = (video as HTMLVideoElement).srcObject as MediaStream | null;
-      stream?.getTracks().forEach((track) => track.stop());
-      (video as HTMLVideoElement).srcObject = null;
-    }
+    if (Platform.OS !== 'web' || !cameraLive) return;
+    const timer = setInterval(() => {
+      const video = document.querySelector('video') as HTMLVideoElement | null;
+      const stream = video?.srcObject as MediaStream | null;
+      if (stream) {
+        webStream.current = stream;
+        clearInterval(timer);
+      }
+    }, 150);
+    return () => clearInterval(timer);
   }, [cameraLive]);
+
+  // The backstop, for a teardown no blur ran through.
+  useEffect(() => {
+    if (!cameraLive) stopWebCamera();
+  }, [cameraLive, stopWebCamera]);
 
   // Request permission on mount if not yet decided. `requestPermission` is in
   // the deps because expo-modules-core memoises it on a stable native method,
@@ -389,11 +441,14 @@ const styles = StyleSheet.create({
   },
 
   // Crop picker
-  cropBar: { position: 'absolute', left: 0, right: 0, top: 96 },
-  cropRow: { gap: 8, paddingHorizontal: 16 },
+  cropBar: { position: 'absolute', left: 0, right: 0, top: CROP_BAR_TOP },
+  cropRow: { paddingHorizontal: 16 },
   cropChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    height: 40, borderRadius: 12, paddingHorizontal: 14,
+    height: CROP_BAR_HEIGHT, borderRadius: 12, paddingHorizontal: 14,
+    // A margin rather than the row's `gap`, so the spacing cannot depend on
+    // flex-gap support, and rigid so a full row never compresses to fit.
+    marginRight: 8, flexGrow: 0, flexShrink: 0,
   },
   cropChipOn: { backgroundColor: '#8CF3C0', paddingLeft: 10 },
   cropChipOff: {
@@ -410,7 +465,12 @@ const styles = StyleSheet.create({
   offlineText: { fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.82)' },
   camIconBtn:{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
 
-  frameWrap: { position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' },
+  frameWrap: {
+    position: 'absolute',
+    top: CROP_BAR_TOP + CROP_BAR_HEIGHT + 12,
+    left: 0, right: 0, bottom: 0,
+    alignItems: 'center', justifyContent: 'center',
+  },
   cornerTL:  { position: 'absolute', top: '20%', left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
   cornerTR:  { position: 'absolute', top: '20%', right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
   cornerBL:  { position: 'absolute', bottom: '28%', left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
