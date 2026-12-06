@@ -30,11 +30,20 @@ const DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }
  * screen shows a total: overcharging is common and a farmer with the figure
  * in hand can say so. Unknown products show quantity without a price rather
  * than a guess at one.
+ *
+ * These are set by government notification and do change. A farmer arguing
+ * at a counter from a figure that moved last season is worse off than one
+ * holding no figure at all, so the date below is shown beside the total and
+ * has to be updated whenever these are.
  */
+const MRP_AS_OF = '2026-11-01';
 const MRP: Record<string, { bagKg: number; rupees: number; note: string }> = {
   urea: { bagKg: 45, rupees: 266.5, note: 'Neem-coated · 45 kg bag' },
   dap: { bagKg: 50, rupees: 1350, note: '50 kg bag' },
 };
+
+const MRP_MONTH = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' })
+  .format(new Date(`${MRP_AS_OF}T00:00:00`));
 
 function priceOf(name: string) {
   const key = name.toLowerCase().split(/[^a-z]/)[0];
@@ -172,7 +181,8 @@ export default function DealerListScreen() {
 
           {priced ? (
             <Text style={styles.warn}>
-              Every bag shows its MRP. Do not pay more than the printed price.
+              Every bag shows its MRP as notified in {MRP_MONTH}. Check it against
+              the price printed on the bag, and do not pay more than that.
             </Text>
           ) : null}
           <Text style={styles.warn}>

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import { JsStack } from '@/features/navigation/JsStack';
 import { Transition } from '@/features/navigation/transitions';
 import * as Linking from 'expo-linking';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, focusManager, onlineManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
 import { setAppLanguage } from '@/i18n';
 import { useFarmer } from '@/hooks/useFarmer';
 import { Colors, Spacing, Type } from '@/constants/theme';
@@ -17,6 +18,7 @@ import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { LoadingScreen, ScreenError } from '@/components/ui';
 import { readLanding, writeLanding, type Landing } from '@/features/auth/landingCache';
 import { ConnectivityProvider, NetworkBanner } from '@/shared/network';
+import { isUsable, mapNetInfoToConnectivity } from '@/shared/network/connectivity';
 import { useAppFonts } from '@/features/typography/useAppFonts';
 import { useSyncOnReconnect } from '@/shared/offline';
 import { authApi } from '@/services/endpoints';
@@ -73,6 +75,40 @@ const queryClient = new QueryClient({
  * time. Persisted, the app draws yesterday's figures at once and quietly
  * replaces them when the answers arrive.
  */
+/*
+ * Tell React Query whether there is a connection.
+ *
+ * Left alone it reads `navigator.onLine`, which React Native has no notion of
+ * and reports as permanently true. Every query in a field with no bars
+ * therefore fired, waited out the timeout and failed, which is retries and
+ * radio on a phone a farmer needs to last the day — and nothing refetched on
+ * its own when the signal came back.
+ *
+ * Reachability matters as much as the link: village connections routinely
+ * associate to a tower and carry nothing, and that is the case worth pausing
+ * for. `isUsable` is the same test the banner shows the farmer, so the two
+ * cannot disagree.
+ */
+onlineManager.setEventListener((setOnline) =>
+  NetInfo.addEventListener((state) => {
+    const mapped = mapNetInfoToConnectivity(state);
+    // Null is "the OS has not decided"; keep the last answer rather than
+    // declaring the farmer offline on every cold start.
+    if (mapped !== null) setOnline(isUsable(mapped));
+  }),
+);
+
+/*
+ * Refetch when the app comes back to the front.
+ *
+ * `refetchOnWindowFocus` is a browser idea and does nothing here. A farmer
+ * who opens the app at the edge of a field after an hour should see today's
+ * weather, not whatever was on screen when they pocketed the phone.
+ */
+AppState.addEventListener('change', (status) => {
+  focusManager.setFocused(status === 'active');
+});
+
 const persister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: 'agronavis.query-cache',

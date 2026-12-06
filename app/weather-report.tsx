@@ -35,7 +35,7 @@ export default function WeatherReportScreen() {
   const farmId = useFarmStore((s) => s.activeFarmId);
   const fieldId = useFarmStore((s) => s.activeFieldId);
   const { data: fields } = useFarmFields();
-  const { data, current, forecast, waterDeficitMm, isLoading, isStale, refetch } = useWeather(
+  const { data, current, forecast, waterDeficitMm, isLoading, isError, isStale, refetch } = useWeather(
     farmId,
     fieldId,
   );
@@ -106,7 +106,13 @@ export default function WeatherReportScreen() {
 
         <SectionHead
           title="Right now"
-          aside={isStale ? 'OpenWeatherMap · last held' : 'OpenWeatherMap · live'}
+          aside={
+            isError
+              ? 'Could not reach OpenWeatherMap'
+              : isStale
+                ? 'OpenWeatherMap · last held'
+                : 'OpenWeatherMap · live'
+          }
         />
         {isLoading ? (
           <Skeleton width="100%" height={86} radius={Radii.xxl} />

@@ -260,7 +260,10 @@ export default function CommunityScreen() {
   const tabBarHeight = useTabBarHeight();
   const { data: farmer }  = useFarmer();
   const { unread }        = useNotifications();
-  const { data: posts = [], isLoading, refetch } = useCommunityPosts();
+  const {
+    data: posts = [], isLoading, refetch,
+    fetchNextPage, hasNextPage, isFetchingNextPage,
+  } = useCommunityPosts();
   const toggleVote = useToggleVote();
 
   const [segment, setSegment] = useState<Segment>('feed');
@@ -413,6 +416,21 @@ export default function CommunityScreen() {
           );
         })}
 
+        {hasNextPage && (
+          <TouchableOpacity
+            style={styles.loadMore}
+            onPress={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+            activeOpacity={0.85}
+          >
+            {isFetchingNextPage ? (
+              <Loader size={20} />
+            ) : (
+              <Text style={styles.loadMoreText}>Show older posts</Text>
+            )}
+          </TouchableOpacity>
+        )}
+
         {/* Clear of the tab bar AND the Sahayak pill floating above it. This
             allowed for the bar alone, so the last card sat behind the pill
             and could not be read or tapped. */}
@@ -474,6 +492,12 @@ const styles = StyleSheet.create({
   segmentLabelActive: { ...TypeEmphasized.labelLarge, color: Colors.onSecondaryContainer },
 
   scroll:    { paddingHorizontal: 20, paddingTop: 16, gap: 14 },
+  loadMore: {
+    height: 48, borderRadius: Radii.full, borderWidth: 1,
+    borderColor: Colors.outlineVariant,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  loadMoreText: { ...TypeEmphasized.labelLarge, color: Colors.onSurface },
 
   createPost: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
