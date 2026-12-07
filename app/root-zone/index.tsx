@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Loader, NavScrim } from '@/components/ui';
 import { SoilProfile } from '@/components/insight/SoilProfile';
 import { SaturationScale } from '@/components/insight/SaturationScale';

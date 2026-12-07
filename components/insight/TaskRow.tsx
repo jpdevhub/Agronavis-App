@@ -8,7 +8,7 @@ import Animated, {
   useDerivedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Motion, Shape, Spacing } from '@/constants/theme';
 import { Shape as Morph } from '@/features/shapes';
 import { Home } from './homeType';

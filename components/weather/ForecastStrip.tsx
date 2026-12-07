@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ForecastDay } from '@agronavis/shared-types';
 import { Colors, Shape, Spacing } from '@/constants/theme';
 

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Camera, ImageSource, MapView, RasterLayer, ShapeSource, LineLayer, UserLocation } from '@rnmapbox/maps';
 import { mapsReady } from '@/features/maps/init';
 import { Loader, NavScrim } from '@/components/ui';

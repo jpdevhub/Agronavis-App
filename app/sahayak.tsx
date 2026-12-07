@@ -15,7 +15,7 @@ import { confirmAction } from '@/utils/alert';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { MarkdownText } from '@/features/sahayak/components/MarkdownText';
 import { ModelDownloadCard } from '@/features/sahayak/components/ModelDownloadCard';

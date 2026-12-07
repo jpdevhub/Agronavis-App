@@ -6,7 +6,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Notifications from 'expo-notifications';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { useAuthStore } from '@/store/useAuthStore';

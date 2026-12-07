@@ -11,7 +11,7 @@ import { Camera, MapView, MarkerView, ShapeSource, FillLayer, LineLayer, UserLoc
 // Side-effect import: the access token must be set before any MapView mounts.
 import '@/features/maps/init';
 import * as Location from 'expo-location';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_FIELD_ACRES } from '@/constants/field';
 import { describeArea } from '@/features/maps/area';

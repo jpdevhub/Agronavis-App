@@ -161,6 +161,9 @@ module.exports = () => ({
       },
     ],
     './plugins/withAbiFilter',
+    // Last of the Android plugins: it strips attributes the ones above write,
+    // so it has to run after them.
+    './plugins/withEdgeToEdgeTheme',
     './plugins/withR8Optimisation',
     './plugins/withReleaseSigning',
   ],

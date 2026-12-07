@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { MicronutrientSpread, NutrientSpread, SoilReport } from '@agronavis/shared-types';
 import { Colors, Elevation, Radii, Shape, Spacing } from '@/constants/theme';
 import { Layout } from '@/constants/layout';

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import type { Dose } from './schedule';
 

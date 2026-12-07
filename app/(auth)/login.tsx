@@ -10,7 +10,7 @@ import { useRouter } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { warmApi } from '@/services/warmup';
 import { Colors, Radii, Spacing } from '@/constants/theme';
 import { supabase } from '@/utils/supabase';

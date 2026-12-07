@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Motion } from '@/constants/theme';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
 import { QuickAskHost } from '@/features/sahayak/components/QuickAskHost';

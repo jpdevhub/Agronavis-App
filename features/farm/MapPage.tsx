@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Camera, FillLayer, LineLayer, MapView, ShapeSource } from '@rnmapbox/maps';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { FarmField } from '@agronavis/shared-types';
 import '@/features/maps/init';
 import { boundsOfPolygon } from '@/features/maps/bounds';

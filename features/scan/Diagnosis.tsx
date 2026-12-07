@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { DiseaseCandidate, DiseaseReference } from '@agronavis/shared-types';
 import { Shape as ShapeGlyph } from '@/features/shapes';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';

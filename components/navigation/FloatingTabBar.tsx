@@ -11,7 +11,7 @@ import Animated, {
 import { BlurView } from 'expo-blur';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Elevation, Motion, Shape, Spacing, TypeEmphasized } from '@/constants/theme';
 import { Shape as Morph } from '@/features/shapes';
 import { useQuickAskStore } from '@/features/sahayak/useQuickAskStore';

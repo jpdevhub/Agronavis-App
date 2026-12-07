@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { NearbyFire } from '@agronavis/shared-types';
 import { Colors, Shape, Spacing } from '@/constants/theme';
 import { compassName } from './FireCompass';
