@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { CameraView, CameraType, useCameraPermissions, FlashMode } from 'expo-camera';
+import { stopWebCameraStreams, watchWebCameraStreams } from '@/features/scan/webCamera';
 import * as ImagePicker from 'expo-image-picker';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Radii, Spacing } from '@/constants/theme';
@@ -24,6 +25,13 @@ import { Loader } from '@/components/ui';
 const CROP_BAR_TOP    = 96;
 const CROP_BAR_HEIGHT = 40;
 
+/*
+ * Before anything here renders, so no camera stream can be created without
+ * being recorded. An effect would in practice still run first; at module
+ * scope it cannot be otherwise.
+ */
+watchWebCameraStreams();
+
 const CORNER_SIZE  = 44;
 const CORNER_THICK = 4;
 const CORNER_COLOR = Colors.primaryContainer;
@@ -33,17 +41,6 @@ export default function ScanScreen() {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const router  = useRouter();
   const cameraRef = useRef<CameraView>(null);
-  /**
-   * The browser's camera stream, held while the element showing it is alive.
-   *
-   * On web the only handle on the hardware is the MediaStream hanging off the
-   * <video> element, and unmounting the view does not stop its tracks. Looking
-   * the element up at teardown is too late: React removes it from the document
-   * in the commit, and passive effects run after that, so the query comes back
-   * empty and the tracks are left running with the indicator lit. Remembering
-   * the stream while it is still attached is what makes it stoppable later.
-   */
-  const webStream = useRef<MediaStream | null>(null);
 
   // A share of the height works in portrait, where there is plenty of it.
   // Landscape has barely 400dp to divide, and giving a quarter of that to
@@ -70,21 +67,12 @@ export default function ScanScreen() {
   /**
    * Stop the browser's camera.
    *
-   * The remembered stream is what does the work — it outlives the <video>
-   * being removed from the document. The sweep after it catches a stream that
-   * appeared without the poll above seeing it, and clears the element so a
-   * stale srcObject cannot be resumed. No-op off the web, where there is no
-   * document to query and the native release is `pausePreview`.
+   * Every stream the page opened, stopped at the source — see webCamera.ts for
+   * why looking the preview up in the DOM never worked. A no-op off the web,
+   * where the native release is `pausePreview` and the unmount below.
    */
   const stopWebCamera = useCallback(() => {
-    if (Platform.OS !== 'web') return;
-    webStream.current?.getTracks().forEach((track) => track.stop());
-    webStream.current = null;
-    for (const video of Array.from(document.querySelectorAll('video'))) {
-      const stream = (video as HTMLVideoElement).srcObject as MediaStream | null;
-      stream?.getTracks().forEach((track) => track.stop());
-      (video as HTMLVideoElement).srcObject = null;
-    }
+    if (Platform.OS === 'web') stopWebCameraStreams();
   }, []);
 
   useFocusEffect(
@@ -133,22 +121,6 @@ export default function ScanScreen() {
   }, [stopWebCamera]);
 
   const cameraLive = isFocused && isForeground;
-
-  // Grab the stream as soon as the preview has one, so there is something to
-  // stop later. Polling because the element appears when expo-camera is ready,
-  // with nothing to subscribe to; it stops at the first hit.
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !cameraLive) return;
-    const timer = setInterval(() => {
-      const video = document.querySelector('video') as HTMLVideoElement | null;
-      const stream = video?.srcObject as MediaStream | null;
-      if (stream) {
-        webStream.current = stream;
-        clearInterval(timer);
-      }
-    }, 150);
-    return () => clearInterval(timer);
-  }, [cameraLive]);
 
   // The backstop, for a teardown no blur ran through.
   useEffect(() => {
