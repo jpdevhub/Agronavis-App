@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -13,12 +13,13 @@ import {
 } from 'react-native';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { AppNotification } from '@agronavis/shared-types';
 import { EmptyState, Loader, NavScrim } from '@/components/ui';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
-import { Layout } from '@/constants/layout';
+import { CONTENT_MAX_WIDTH, Layout } from '@/constants/layout';
 import { useNotifications } from '@/hooks/useNotifications';
+import { categoryChips, groupAlerts, type Category } from '@/features/alerts/grouping';
 
 /** Which icon an alert wears, by the kind of thing it is about. */
 const LOOK: Record<string, keyof typeof MaterialIcons.glyphMap> = {
@@ -132,6 +133,19 @@ export default function AlertsScreen() {
   const { notifications, unread, isLoading, error, refetch, markRead, markAllRead, isMarkingAll } =
     useNotifications();
   const [refreshing, setRefreshing] = useState(false);
+  const [category, setCategory] = useState<Category>('all');
+
+  /**
+   * What needs doing first, then everything else by when it happened.
+   * Not a plain sort by date: a warning that still needs acting on belongs
+   * at the top however long it has sat there.
+   */
+  const sections = useMemo(
+    () => groupAlerts(notifications, category),
+    [notifications, category],
+  );
+
+  const chips = categoryChips();
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -201,28 +215,61 @@ export default function AlertsScreen() {
           />
         </ScrollView>
       ) : (
-        <ScrollView
-          contentContainerStyle={[Layout.content, styles.list, { paddingBottom: insets.bottom + Spacing.xxxl }]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
-          }
-        >
-          {notifications.map((alert, i) => (
-            <AlertRow
-              key={alert.id}
-              alert={alert}
-              index={i}
-              onPress={() => {
-                if (!alert.read) markRead(alert.id);
-              }}
-            />
-          ))}
-        </ScrollView>
+        <>
+          {/* By what it is about: a farmer checking prices is not also
+              asking about blight. */}
+            <View style={[styles.filterWrap, styles.filterRow]}>
+              {chips.map(({ key, label }) => {
+                const on = key === category;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setCategory(key)}
+                    style={[
+                      styles.filter,
+                      on ? styles.filterOn : styles.filterOff,
+                      on && styles.filterOnPad,
+                    ]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                  >
+                    {on && <MaterialIcons name="check" size={18} color={Colors.onSecondaryContainer} />}
+                    <Text style={[styles.filterText, on && styles.filterTextOn]} numberOfLines={1}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+          </View>
+
+          <ScrollView
+            contentContainerStyle={[Layout.content, styles.list, { paddingBottom: insets.bottom + Spacing.xxxl }]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
+              />
+            }
+          >
+            {sections.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <Text style={styles.sectionTitle}>{section.title}</Text>
+                {section.alerts.map((alert, i) => (
+                  <AlertRow
+                    key={alert.id}
+                    alert={alert}
+                    index={i}
+                    onPress={() => {
+                      if (!alert.read) markRead(alert.id);
+                    }}
+                  />
+                ))}
+              </View>
+            ))}
+          </ScrollView>
+        </>
       )}
       <NavScrim />
     </View>
@@ -231,6 +278,35 @@ export default function AlertsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.surface },
+
+  // What it is about
+  // The cap goes on a wrapper, never on a horizontal scroller's content
+  // container: capping that is what squeezed six chips into one width.
+  filterWrap: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+  // Wrapped, not a horizontal scroller. Six chips never fit one phone width,
+  // and a scroller answers that by cutting the last one off at the edge.
+  filterRow: {
+    flexDirection: 'row', flexWrap: 'wrap', rowGap: Spacing.sm,
+    paddingTop: Spacing.md, paddingBottom: Spacing.md, paddingHorizontal: Spacing.xl,
+  },
+  filter: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    height: 40, borderRadius: Shape.medium, paddingHorizontal: 14,
+    // A margin rather than the row's `gap`, so the spacing cannot depend on
+    // flex-gap support, and rigid so a full row never compresses to fit.
+    marginRight: Spacing.sm, flexGrow: 0, flexShrink: 0,
+  },
+  filterOnPad: { paddingLeft: 10 },
+  filterOn: { backgroundColor: Colors.secondaryContainer },
+  filterOff: { borderWidth: 1, borderColor: Colors.outlineVariant },
+  filterText: { ...Type.labelLarge, color: Colors.onSurfaceVariant },
+  filterTextOn: { ...TypeEmphasized.labelLarge, color: Colors.onSecondaryContainer },
+
+  section: { gap: Spacing.sm },
+  sectionTitle: {
+    ...TypeEmphasized.labelSmall, color: Colors.onSurfaceVariant,
+    letterSpacing: 1, marginTop: Spacing.md,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

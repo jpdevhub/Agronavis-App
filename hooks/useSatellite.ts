@@ -45,7 +45,14 @@ export function useSatellitePasses(days = 30) {
  *
  * Reads what the nightly job measured rather than measuring on demand — one
  * reading costs about forty seconds against AWS, which no screen can wait for.
- * Half a day stale is fine: Sentinel-2 revisits every five days.
+ * An hour stale, not half a day.
+ *
+ * The satellite revisits every few days, so the reading itself rarely moves
+ * — but it is also written the moment a field is mapped, and corrected when
+ * a measurement is improved. At twelve hours a farmer who had just drawn a
+ * boundary saw "waiting for the first clear pass" for the rest of the day
+ * while the reading sat on the server, and the cache is persisted to disk so
+ * even restarting the app did not clear it.
  */
 export function useNdvi() {
   const fieldId = useFarmStore((s) => s.activeFieldId);
@@ -54,7 +61,10 @@ export function useNdvi() {
     queryKey: ['ndvi', fieldId],
     queryFn: () => satelliteApi.ndvi(fieldId!),
     enabled: Boolean(fieldId),
-    staleTime: 12 * 60 * 60_000,
+    staleTime: 60 * 60_000,
+    // A field mapped on another device, or a measurement corrected since,
+    // should appear on the next look rather than on the next pull.
+    refetchOnMount: 'always',
   });
 
   const report: NdviReport | undefined = query.data;

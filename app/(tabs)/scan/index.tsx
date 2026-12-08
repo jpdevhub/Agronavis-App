@@ -6,13 +6,31 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { CameraView, CameraType, useCameraPermissions, FlashMode } from 'expo-camera';
+import { stopWebCameraStreams, watchWebCameraStreams } from '@/features/scan/webCamera';
 import * as ImagePicker from 'expo-image-picker';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Radii, Spacing } from '@/constants/theme';
 import { Layout } from '@/constants/layout';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { holdCapture } from '@/features/scan';
 import { Loader } from '@/components/ui';
+
+/**
+ * The crop picker floats over the preview, and the aiming frame is placed as a
+ * percentage of the area below it. Both need the same numbers: the frame's
+ * inset used to be taken from the top of the camera, which on a normal phone
+ * put its top corners at around 125pt — straight through a bar occupying 96 to
+ * 136. The brackets were drawn across the chips.
+ */
+const CROP_BAR_TOP    = 96;
+const CROP_BAR_HEIGHT = 40;
+
+/*
+ * Before anything here renders, so no camera stream can be created without
+ * being recorded. An effect would in practice still run first; at module
+ * scope it cannot be otherwise.
+ */
+watchWebCameraStreams();
 
 const CORNER_SIZE  = 44;
 const CORNER_THICK = 4;
@@ -34,6 +52,7 @@ export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing]   = useState<CameraType>('back');
   const [flash,  setFlash]    = useState<FlashMode>('off');
+  const [crop,   setCrop]     = useState<string | null>(null);
   const [busy,   setBusy]     = useState(false);
   /**
    * Gates whether CameraView is mounted at all. Unmounting is what actually
@@ -41,8 +60,20 @@ export default function ScanScreen() {
    * down when the screen is left and when the app goes to the background, not
    * only when the tab changes.
    */
+  const [cropBarHeight, setCropBarHeight] = useState(CROP_BAR_HEIGHT);
   const [isFocused, setIsFocused] = useState(false);
   const [isForeground, setIsForeground] = useState(true);
+
+  /**
+   * Stop the browser's camera.
+   *
+   * Every stream the page opened, stopped at the source — see webCamera.ts for
+   * why looking the preview up in the DOM never worked. A no-op off the web,
+   * where the native release is `pausePreview` and the unmount below.
+   */
+  const stopWebCamera = useCallback(() => {
+    if (Platform.OS === 'web') stopWebCameraStreams();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -66,8 +97,10 @@ export default function ScanScreen() {
          * render at all. The conditional mount below stays as the backstop.
          */
         cameraRef.current?.pausePreview();
+        // Before the re-render takes the <video> away, not after.
+        stopWebCamera();
       };
-    }, []),
+    }, [stopWebCamera]),
   );
 
   // Leaving the app entirely has to release it too. Without this the indicator
@@ -79,27 +112,20 @@ export default function ScanScreen() {
       // Same reasoning as the blur above: say so rather than wait to be
       // re-rendered. A camera left bound behind a locked screen keeps the
       // indicator lit, which is alarming and fair enough.
-      if (!active) cameraRef.current?.pausePreview();
+      if (!active) {
+        cameraRef.current?.pausePreview();
+        stopWebCamera();
+      }
     });
     return () => sub.remove();
-  }, []);
+  }, [stopWebCamera]);
 
   const cameraLive = isFocused && isForeground;
 
-  /**
-   * On the web, unmounting the view does not reliably stop the underlying
-   * MediaStream, and the browser keeps showing the recording indicator. The
-   * tracks have to be stopped by hand. Harmless on native, where there is no
-   * document to query.
-   */
+  // The backstop, for a teardown no blur ran through.
   useEffect(() => {
-    if (cameraLive || Platform.OS !== 'web') return;
-    for (const video of Array.from(document.querySelectorAll('video'))) {
-      const stream = (video as HTMLVideoElement).srcObject as MediaStream | null;
-      stream?.getTracks().forEach((track) => track.stop());
-      (video as HTMLVideoElement).srcObject = null;
-    }
-  }, [cameraLive]);
+    if (!cameraLive) stopWebCamera();
+  }, [cameraLive, stopWebCamera]);
 
   // Request permission on mount if not yet decided. `requestPermission` is in
   // the deps because expo-modules-core memoises it on a stable native method,
@@ -224,13 +250,54 @@ export default function ScanScreen() {
         )}
 
         <View style={styles.camTopBar}>
-          <Text style={styles.camLogo}>Agronavis</Text>
-          <TouchableOpacity style={styles.camIconBtn} onPress={() => setFlash(f => f === 'off' ? 'on' : 'off')}>
+          <TouchableOpacity
+            style={styles.camIconBtn}
+            onPress={() => router.back()}
+            accessibilityLabel="Back"
+          >
+            <MaterialIcons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.camLogo}>Scan a leaf</Text>
+          <TouchableOpacity
+            style={styles.camIconBtn}
+            onPress={() => setFlash(f => f === 'off' ? 'on' : 'off')}
+            accessibilityLabel={flash === 'on' ? 'Turn the flash off' : 'Turn the flash on'}
+          >
             <MaterialIcons name={flash === 'on' ? 'flash-on' : 'flash-off'} size={22} color="#fff" />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.frameWrap}>
+        {/*
+          Which crop is in front of the lens.
+          The model reads 86 conditions across 19 crops, and narrowing it to
+          the crop the farmer is actually standing in front of is the cheapest
+          accuracy there is — early blight on potato and on tomato are
+          different answers to the same photograph.
+        */}
+        <View
+          style={styles.cropBar}
+          onLayout={(e) => setCropBarHeight(e.nativeEvent.layout.height)}
+        >
+          <View style={styles.cropRow}>
+            {CROPS.map((name) => {
+              const on = name === crop;
+              return (
+                <TouchableOpacity
+                  key={name}
+                  onPress={() => setCrop(on ? null : name)}
+                  style={[styles.cropChip, on ? styles.cropChipOn : styles.cropChipOff]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                >
+                  {on ? <MaterialIcons name="check" size={18} color="#00513A" /> : null}
+                  <Text style={[styles.cropText, on && styles.cropTextOn]}>{name}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={[styles.frameWrap, { top: CROP_BAR_TOP + cropBarHeight + 12 }]}>
           <View style={styles.cornerTL} />
           <View style={styles.cornerTR} />
           <View style={styles.cornerBL} />
@@ -238,7 +305,14 @@ export default function ScanScreen() {
         </View>
 
         <View style={styles.hintWrap}>
-          <Text style={styles.hintText}>Point camera at affected leaves</Text>
+          <Text style={styles.hintText}>Fill the frame with one affected leaf</Text>
+        </View>
+
+        {/* Said on the camera screen rather than in a tip below it: the
+            question "will this work out here" is asked before the shutter. */}
+        <View style={styles.offlineWrap}>
+          <MaterialIcons name="phone-android" size={16} color="rgba(255,255,255,0.82)" />
+          <Text style={styles.offlineText}>Works offline · Answer in about a second</Text>
         </View>
 
         <View style={styles.controls}>
@@ -296,6 +370,13 @@ export default function ScanScreen() {
   );
 }
 
+/**
+ * The crops the scanner is asked about most, in the order a farmer here would
+ * expect. Not the whole catalogue: a bar of nineteen is a list to read, and
+ * the point of this one is a single tap before the shutter.
+ */
+const CROPS = ['Potato', 'Wheat', 'Rice', 'Mustard', 'Tomato'] as const;
+
 const TIPS = [
   { icon: 'wb-sunny',     label: 'Avoid Midday Shadows' },
   { icon: 'straighten',   label: 'Keep 15 cm Distance' },
@@ -326,14 +407,47 @@ const styles = StyleSheet.create({
     position: 'absolute', top: Platform.OS === 'ios' ? 56 : 44, left: 20, right: 20, zIndex: 10,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
-  camLogo:   { fontSize: 22, fontWeight: '900', color: '#fff', letterSpacing: -0.5 },
+  camLogo: {
+    flex: 1, paddingLeft: 8,
+    fontSize: 22, lineHeight: 28, fontWeight: '700', color: '#fff',
+  },
+
+  // Crop picker
+  cropBar: { position: 'absolute', left: 0, right: 0, top: CROP_BAR_TOP },
+  cropRow: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, paddingHorizontal: 16 },
+  cropChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    height: CROP_BAR_HEIGHT, borderRadius: 12, paddingHorizontal: 14,
+    // A margin rather than the row's `gap`, so the spacing cannot depend on
+    // flex-gap support, and rigid so a full row never compresses to fit.
+    marginRight: 8, flexGrow: 0, flexShrink: 0,
+  },
+  cropChipOn: { backgroundColor: '#8CF3C0', paddingLeft: 10 },
+  cropChipOff: {
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
+  cropText: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#fff' },
+  cropTextOn: { color: '#00513A', fontWeight: '700' },
+
+  offlineWrap: {
+    position: 'absolute', left: 0, right: 0, bottom: 98,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+  },
+  offlineText: { fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.82)' },
   camIconBtn:{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
 
-  frameWrap: { position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' },
-  cornerTL:  { position: 'absolute', top: '20%', left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
-  cornerTR:  { position: 'absolute', top: '20%', right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
-  cornerBL:  { position: 'absolute', bottom: '28%', left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
-  cornerBR:  { position: 'absolute', bottom: '28%', right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
+  frameWrap: {
+    position: 'absolute',
+    // `top` is set inline from the measured crop bar. The bottom clears the
+    // hint and the shutter, which the corners were being drawn behind.
+    left: 0, right: 0, bottom: '30%',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  cornerTL:  { position: 'absolute', top: 0, left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
+  cornerTR:  { position: 'absolute', top: 0, right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderTopWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
+  cornerBL:  { position: 'absolute', bottom: 0, left: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderLeftWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
+  cornerBR:  { position: 'absolute', bottom: 0, right: '15%', width: CORNER_SIZE, height: CORNER_SIZE, borderBottomWidth: CORNER_THICK, borderRightWidth: CORNER_THICK, borderColor: CORNER_COLOR, borderRadius: 6 },
 
   hintWrap:  { position: 'absolute', bottom: '22%', left: 0, right: 0, alignItems: 'center' },
   hintText: {

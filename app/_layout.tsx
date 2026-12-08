@@ -1,20 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { AppState, Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useRouter, useSegments } from 'expo-router';
+import { JsStack } from '@/features/navigation/JsStack';
+import { Transition } from '@/features/navigation/transitions';
 import * as Linking from 'expo-linking';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, focusManager, onlineManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
 import { setAppLanguage } from '@/i18n';
 import { useFarmer } from '@/hooks/useFarmer';
 import { Colors, Spacing, Type } from '@/constants/theme';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { LoadingScreen, ScreenError } from '@/components/ui';
 import { readLanding, writeLanding, type Landing } from '@/features/auth/landingCache';
+import { isAuthCallback } from '@/features/auth/callbackLink';
+import { onSignOut } from '@/features/auth/signOutCleanup';
 import { ConnectivityProvider, NetworkBanner } from '@/shared/network';
+import { isUsable, mapNetInfoToConnectivity } from '@/shared/network/connectivity';
+import { useAppFonts } from '@/features/typography/useAppFonts';
 import { useSyncOnReconnect } from '@/shared/offline';
 import { authApi } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -70,11 +77,57 @@ const queryClient = new QueryClient({
  * time. Persisted, the app draws yesterday's figures at once and quietly
  * replaces them when the answers arrive.
  */
+/*
+ * Tell React Query whether there is a connection.
+ *
+ * Left alone it reads `navigator.onLine`, which React Native has no notion of
+ * and reports as permanently true. Every query in a field with no bars
+ * therefore fired, waited out the timeout and failed, which is retries and
+ * radio on a phone a farmer needs to last the day — and nothing refetched on
+ * its own when the signal came back.
+ *
+ * Reachability matters as much as the link: village connections routinely
+ * associate to a tower and carry nothing, and that is the case worth pausing
+ * for. `isUsable` is the same test the banner shows the farmer, so the two
+ * cannot disagree.
+ */
+onlineManager.setEventListener((setOnline) =>
+  NetInfo.addEventListener((state) => {
+    const mapped = mapNetInfoToConnectivity(state);
+    // Null is "the OS has not decided"; keep the last answer rather than
+    // declaring the farmer offline on every cold start.
+    if (mapped !== null) setOnline(isUsable(mapped));
+  }),
+);
+
+/*
+ * Refetch when the app comes back to the front.
+ *
+ * `refetchOnWindowFocus` is a browser idea and does nothing here. A farmer
+ * who opens the app at the edge of a field after an hour should see today's
+ * weather, not whatever was on screen when they pocketed the phone.
+ */
+AppState.addEventListener('change', (status) => {
+  focusManager.setFocused(status === 'active');
+});
+
 const persister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: 'agronavis.query-cache',
   // Writing on every change thrashes storage while a screen is loading.
   throttleTime: 2_000,
+});
+
+/*
+ * The cache holds the last farmer's farm. Seven days of it, on disk.
+ *
+ * `clear()` empties what is in memory; `removeClient()` deletes what was
+ * written to AsyncStorage, which is the copy that would otherwise still be
+ * there tomorrow for whoever is holding the phone.
+ */
+onSignOut('query cache', async () => {
+  queryClient.clear();
+  await persister.removeClient();
 });
 
 /**
@@ -190,6 +243,8 @@ function AppShell() {
   const isOffline = useAuthStore((s) => s.isOffline);
   const initialize = useAuthStore((s) => s.initialize);
   const setSession = useAuthStore((s) => s.setSession);
+  // Read so a link cannot replace a session that is already signed in.
+  const session = useAuthStore((s) => s.session);
 
   /**
    * True while the session is being confirmed against the API, which is also
@@ -240,10 +295,32 @@ function AppShell() {
 
   useEffect(() => initialize(), [initialize]);
 
-  // Supabase email confirmation arrives as a deep link with tokens in the hash.
+  /*
+   * Supabase email confirmation arrives as a deep link with tokens in the hash.
+   *
+   * This used to take tokens from a link on any path and call `setSession`
+   * with them, over a live session and without asking. A link is something
+   * anyone can send: `agronavis://anything#access_token=…&refresh_token=…`
+   * in a message signed the farmer into the sender's account silently, and
+   * every field, scan and soil test they entered afterwards went there.
+   *
+   * Two things close it. The tokens are only read from the one path the
+   * confirmation mail actually uses, so a link pointing anywhere else is
+   * ignored. And a farmer who is already signed in is left alone — the
+   * legitimate case is confirming a new account, never swapping one live
+   * session for another.
+   */
   useEffect(() => {
-    if (!url?.includes('#')) return;
-    const params = new URLSearchParams(url.split('#')[1]);
+    if (!url) return;
+
+    const [path, hash] = url.split('#');
+    if (!hash) return;
+    if (!isAuthCallback(path)) return;
+    // Signing a farmer out of their own account is not something a link gets
+    // to do. They can sign out and open it again if it really is theirs.
+    if (session) return;
+
+    const params = new URLSearchParams(hash);
     const accessToken = params.get('access_token');
     const refreshToken = params.get('refresh_token');
     if (!accessToken || !refreshToken) return;
@@ -253,7 +330,7 @@ function AppShell() {
       .then(({ data, error }) => {
         if (!error && data.session) setSession(data.session);
       });
-  }, [url, setSession]);
+  }, [url, session, setSession]);
 
 
   return (
@@ -267,31 +344,46 @@ function AppShell() {
 
       <RouteGuard onResolving={setResolving} />
 
-      <Stack
+      <JsStack
         screenOptions={{
           headerShown: false,
-          animation: 'fade',
           /*
-           * Not frozen, for the reason set out in the tabs layout: a frozen
-           * screen defers its updates and flushes them on return, which the
-           * dashboard shows as a blink. Coming back from alerts was the clearest
-           * case. The cards it carries are memoised instead, so staying live
-           * costs little.
+           * Swipe from the edge to go back — on a phone. The native stack
+           * gives this on iOS only; here it is both platforms, driven by the
+           * same interpolator as the button, so a half-finished swipe lands
+           * where the finger left it rather than snapping.
+           *
+           * Off on the web, which has a back button and no edge to swipe
+           * from. It is not a missing feature there, it is a bug: the card
+           * wraps its content in a PanGestureHandler, and the library keeps
+           * that off the content with a negative `hitSlop` and a `failOffsetY`
+           * that gesture-handler's web build does not honour. The handler
+           * ends up over the whole card and swallows vertical scrolling —
+           * every pushed screen stopped scrolling in the browser, while the
+           * tabs kept working because the first card has no back gesture to
+           * enable.
            */
+          gestureEnabled: Platform.OS !== 'web',
+          // Direction comes from the preset, so a screen is dragged back the
+          // way it arrived.
+          ...Transition.fromRight,
         }}
       >
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(onboarding)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="crops/index" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="profile/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/edit" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/security" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="profile/blocked" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="alerts/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="fires/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="root-zone/index" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="crop-health/index" options={{ animation: 'slide_from_right' }} />
+        <JsStack.Screen name="(auth)" />
+        <JsStack.Screen name="(onboarding)" />
+        <JsStack.Screen name="(tabs)" />
+        <JsStack.Screen name="crops/index" options={Transition.fromBottom} />
+        <JsStack.Screen name="profile/index" options={Transition.fromTop} />
+        <JsStack.Screen name="profile/edit" options={Transition.fromRight} />
+        <JsStack.Screen name="profile/security" options={Transition.fromRight} />
+        <JsStack.Screen name="profile/blocked" options={Transition.fromRight} />
+        <JsStack.Screen name="alerts/index" options={Transition.fromTop} />
+        <JsStack.Screen name="fires/index" options={Transition.fromRight} />
+        <JsStack.Screen name="root-zone/index" options={Transition.fromRight} />
+        <JsStack.Screen name="crop-health/index" options={Transition.fromRight} />
+        <JsStack.Screen name="search" options={Transition.fromBottom} />
+        <JsStack.Screen name="schemes/index" options={Transition.fromRight} />
+        <JsStack.Screen name="schemes/[id]" options={Transition.fromRight} />
         {/*
           Sahayak was the only full-screen route missing from this list.
           Expo Router still routed to it, but inside a Stack whose children
@@ -300,14 +392,17 @@ function AppShell() {
           blank and only appeared after switching to another app and back,
           because returning forced the layout it had never been given.
         */}
-        <Stack.Screen name="sahayak" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="weather-report" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="soil-report" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="fertiliser" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="legal/terms" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="legal/privacy" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="legal/security" options={{ animation: 'slide_from_bottom' }} />
-      </Stack>
+        <JsStack.Screen name="sahayak" options={Transition.fromRight} />
+        <JsStack.Screen name="weather-report" options={Transition.fromRight} />
+        <JsStack.Screen name="soil-report" options={Transition.fromRight} />
+        <JsStack.Screen name="soil/add" options={Transition.fromRight} />
+        <JsStack.Screen name="soil/confirm" options={Transition.fromRight} />
+        <JsStack.Screen name="fertiliser/index" options={Transition.fromRight} />
+        <JsStack.Screen name="fertiliser/dealer" options={Transition.fromBottom} />
+        <JsStack.Screen name="legal/terms" options={Transition.fromBottom} />
+        <JsStack.Screen name="legal/privacy" options={Transition.fromBottom} />
+        <JsStack.Screen name="legal/security" options={Transition.fromBottom} />
+      </JsStack>
 
       {/*
         Drawn OVER the navigator, never instead of it. Returning early here
@@ -333,6 +428,19 @@ function AppShell() {
   );
 }
 
+/**
+ * Holds the shell until the type is in memory.
+ *
+ * Only the shell: the providers above it start rehydrating the query cache
+ * and reading the session while the cuts load, so the two waits overlap
+ * instead of queueing. Rendering first and swapping the family underneath
+ * reflows every screen and jumps the text a frame in.
+ */
+function FontGate() {
+  const { ready } = useAppFonts();
+  return ready ? <AppShell /> : <LoadingScreen />;
+}
+
 export default function RootLayout() {
   return (
     <PersistQueryClientProvider
@@ -355,7 +463,7 @@ export default function RootLayout() {
         <ConnectivityProvider>
           <GestureHandlerRootView style={styles.root}>
             <NetworkBanner />
-            <AppShell />
+            <FontGate />
           </GestureHandlerRootView>
         </ConnectivityProvider>
       </SafeAreaProvider>

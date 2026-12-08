@@ -23,6 +23,10 @@ export interface FieldFertiliser {
   areaAcres: number;
   /** The field's own name, for a farm with several. */
   fieldName: string;
+  /** The field the crop is on, which keys the schedule. */
+  fieldId: string;
+  /** When it went in. Without it there is no schedule to build. */
+  sownOn: Date | null;
 }
 
 export function useFertiliserPlan(fieldId: string | null) {
@@ -53,6 +57,8 @@ export function useFertiliserPlan(fieldId: string | null) {
           plan: suggestion.fertiliser,
           areaAcres: report.data.areaAcres,
           fieldName: report.data.fieldName,
+          fieldId: report.data.fieldId,
+          sownOn: growing.sownDate ? new Date(growing.sownDate) : null,
         }
       : null;
 

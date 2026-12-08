@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { SHEET_MAX_WIDTH } from '@/constants/layout';
 import { useIndiaLocationLists } from '../useIndiaLocationLists';
@@ -32,9 +32,10 @@ interface Props {
 export function MandiFilterModal({ visible, initial, onClose, onApply }: Props) {
   const insets = useSafeAreaInsets();
   const [state, setState] = useState(initial.state);
+  const [district, setDistrict] = useState(initial.district);
   const [search, setSearch] = useState('');
 
-  const { states } = useIndiaLocationLists(state);
+  const { states, districts } = useIndiaLocationLists(state);
 
   const visibleStates = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -48,14 +49,15 @@ export function MandiFilterModal({ visible, initial, onClose, onApply }: Props) 
           <View style={styles.handle} />
 
           <View style={styles.header}>
-            <Text style={styles.title}>Choose a state</Text>
+            <Text style={styles.title}>Where do you sell?</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
               <MaterialIcons name="close" size={22} color={Colors.onSurface} />
             </Pressable>
           </View>
 
           <Text style={styles.note}>
-            Prices are pooled across the mandis in a state that reported.
+            A district is asked for first. Where no mandi in it reported today,
+            the figure is pooled across the whole state and says so.
           </Text>
 
           <View style={styles.searchWrap}>
@@ -79,6 +81,8 @@ export function MandiFilterModal({ visible, initial, onClose, onApply }: Props) 
                   onPress={() => {
                     setSearch('');
                     setState(option);
+                    // A district belongs to the state it was picked under.
+                    if (option !== state) setDistrict('');
                   }}
                   style={[styles.option, selected && styles.optionSelected]}
                 >
@@ -94,14 +98,40 @@ export function MandiFilterModal({ visible, initial, onClose, onApply }: Props) 
             )}
           </ScrollView>
 
+          {districts.length > 0 && (
+            <>
+              <Text style={styles.subTitle}>District</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.districtRow}
+              >
+                {['', ...districts].map((option) => {
+                  const selected = option === district;
+                  return (
+                    <Pressable
+                      key={option || 'all'}
+                      onPress={() => setDistrict(option)}
+                      style={[styles.chip, selected && styles.chipOn]}
+                    >
+                      <Text style={[styles.chipText, selected && styles.chipTextOn]} numberOfLines={1}>
+                        {option || 'All districts'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </>
+          )}
+
           <Pressable
-            onPress={() => onApply({ state })}
+            onPress={() => onApply({ state, district })}
             disabled={!state}
             style={[styles.apply, !state && styles.applyDisabled]}
             accessibilityRole="button"
           >
             <Text style={styles.applyText}>
-              {state ? `Show ${state} prices` : 'Select a state'}
+              {state ? `Show ${district || state} prices` : 'Select a state'}
             </Text>
           </Pressable>
         </View>
@@ -139,6 +169,22 @@ const styles = StyleSheet.create({
     borderRadius: Shape.full, backgroundColor: Colors.surfaceContainerHigh,
   },
   searchInput: { flex: 1, ...Type.bodyLarge, color: Colors.onSurface },
+
+  subTitle: {
+    ...TypeEmphasized.labelLarge, color: Colors.onSurfaceVariant,
+    marginTop: Spacing.md, marginBottom: Spacing.sm,
+  },
+  districtRow: { paddingVertical: 2 },
+  chip: {
+    height: 36, justifyContent: 'center', paddingHorizontal: 14,
+    borderRadius: Shape.medium, borderWidth: 1, borderColor: Colors.outlineVariant,
+    // A margin rather than the row's gap, and rigid, so a long district list
+    // scrolls instead of compressing its names together.
+    marginRight: Spacing.sm, flexGrow: 0, flexShrink: 0, maxWidth: 200,
+  },
+  chipOn: { backgroundColor: Colors.secondaryContainer, borderColor: Colors.secondaryContainer },
+  chipText: { ...Type.labelLarge, color: Colors.onSurfaceVariant },
+  chipTextOn: { ...TypeEmphasized.labelLarge, color: Colors.onSecondaryContainer },
 
   list: { flexGrow: 0 },
   option: {

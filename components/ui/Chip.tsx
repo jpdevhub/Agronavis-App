@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Shape, Spacing, Type } from '@/constants/theme';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];

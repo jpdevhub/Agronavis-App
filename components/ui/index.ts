@@ -9,3 +9,6 @@ export { Loader, type LoaderProps } from './Loader';
 export { LoadingScreen, type LoadingScreenProps } from './LoadingScreen';
 export { ScreenError } from './ScreenError';
 export { NavScrim } from './NavScrim';
+export { ButtonGroup } from './ButtonGroup';
+export { WavyProgress } from './WavyProgress';
+export { SectionHead } from './SectionHead';

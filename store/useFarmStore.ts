@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { onSignOut } from '@/features/auth/signOutCleanup';
 
 /**
  * Which field the app is currently talking about.
@@ -29,6 +30,11 @@ interface FarmStoreActions {
   clearActiveField: () => void;
   hydrate: () => Promise<void>;
 }
+
+// Which plot is open is this farmer's answer, not the handset's.
+onSignOut('selected field', () => {
+  useFarmStore.getState().clearActiveField();
+});
 
 export const useFarmStore = create<FarmStoreState & FarmStoreActions>((set, get) => ({
   activeFieldId: null,

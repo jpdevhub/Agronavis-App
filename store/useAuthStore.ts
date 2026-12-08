@@ -4,6 +4,7 @@ import { clearNotificationTray } from '@/utils/notificationTray';
 import { clearThread } from '@/features/sahayak/chatHistory';
 import { clearContextSnapshot } from '@/features/sahayak/contextCache';
 import { clearLanding } from '@/features/auth/landingCache';
+import { runSignOutCleanup } from '@/features/auth/signOutCleanup';
 import { supabase } from '@/utils/supabase';
 
 interface AuthState {
@@ -51,6 +52,19 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
     // The next person to hold this handset must not read the last one's
     // alerts out of the shade.
     await clearNotificationTray();
+
+    /*
+     * Everything else this handset holds for them: the query cache, which is
+     * persisted for seven days and full of their fields, scans and soil
+     * tests; the selected field; work queued offline; the model's
+     * conversation. Each piece registers its own cleanup — see
+     * signOutCleanup.ts for why it is a registry.
+     */
+    const { failed } = await runSignOutCleanup();
+    if (failed.length > 0) {
+      // Worth saying out loud: something of theirs is still on the phone.
+      console.warn('Sign-out could not clear:', failed.join(', '));
+    }
 
     await supabase.auth.signOut();
     set({ session: null, user: null });

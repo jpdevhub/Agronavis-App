@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 
 /**

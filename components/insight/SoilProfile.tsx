@@ -1,24 +1,32 @@
-import { View } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { Colors } from '@/constants/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { Colors, Spacing } from '@/constants/theme';
 
 /**
- * A cross-section through the farmer's own soil, drawn from the two readings
- * NASA published for it.
+ * The field in cross-section, with water drawn as a share of what the soil
+ * can hold.
  *
- * This is a diagram, not a photograph and not a generated image: every part of
- * it is a consequence of `surface` and `root`. The water in each band fills to
- * the measured fraction, so a dry field renders visibly dry. Nothing here is
- * decoration standing in for data.
+ * Filled from the left rather than from the floor up. Both say the same
+ * thing, but a bottom-up fill covers the band's own label at exactly the
+ * moment the reading matters most — a wet root zone hid the words "root
+ * zone". Filling sideways leaves the dry remainder to write on.
  *
- * The surface band is the top few centimetres — what matters for germination
- * and crusting, and what dries first. The root band is the zone the crop
- * actually drinks from.
+ * Two bands because they answer different questions: the top five
+ * centimetres govern germination and crusting and dry within a day, the
+ * metre below is what the crop actually drinks from.
  */
+
+const SOIL_DRY = '#d8c3a0';
+const SOIL_DEEP = '#c0a87f';
+const WATER = '#7fb0dc';
+const SKY_TOP = '#d9ecfb';
+const SKY_LOW = '#eaf4fc';
+const INK = '#4a3b22';
+
 export function SoilProfile({
   surface,
   root,
-  height = 190,
+  height = 210,
 }: {
   /** 0–1 fraction of saturation, or null when POWER published none. */
   surface: number | null;
@@ -28,77 +36,114 @@ export function SoilProfile({
   const W = 320;
   const H = height;
 
-  const SKY = H * 0.17;
-  const TOP_START = SKY;
-  const TOP_END = SKY + (H - SKY) * 0.28;
-  const ROOT_END = H;
+  const SKY = H * 0.2;
+  const TOP_END = SKY + (H - SKY) * 0.24;
+  const DEEP_START = H - (H - SKY) * 0.12;
 
-  // Water fills each band from its floor upward, in proportion to the reading.
-  const topFrac = surface ?? 0;
-  const rootFrac = root ?? 0;
-  const topBandH = TOP_END - TOP_START;
-  const rootBandH = ROOT_END - TOP_END;
+  const pct = (v: number | null) => (v === null ? null : Math.round(v * 100));
+  const topPct = pct(surface);
+  const rootPct = pct(root);
+
+  // Water reaches this far across its band.
+  const fill = (v: number | null) => (v === null ? 0 : Math.min(1, Math.max(0, v)) * W);
 
   return (
-    <View accessible accessibilityLabel={
-      root == null
-        ? 'Soil cross-section, no reading available'
-        : `Soil cross-section. Root zone ${Math.round(rootFrac * 100)} percent of saturation.`
-    }>
-      <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
-        <Defs>
-          <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={Colors.surfaceContainerHighest} />
-            <Stop offset="1" stopColor={Colors.surfaceContainerHigh} />
-          </LinearGradient>
-          <LinearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={Colors.primary} stopOpacity="0.55" />
-            <Stop offset="1" stopColor={Colors.primary} stopOpacity="0.9" />
-          </LinearGradient>
-        </Defs>
+    <View style={styles.wrap}>
+      <View
+        accessible
+        accessibilityLabel={
+          root === null
+            ? 'Soil cross-section, no reading available'
+            : `Soil cross-section. Top five centimetres ${topPct ?? '—'} per cent of saturation, root zone ${rootPct} per cent.`
+        }
+      >
+        <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+          <Defs>
+            <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={SKY_TOP} />
+              <Stop offset="1" stopColor={SKY_LOW} />
+            </LinearGradient>
+          </Defs>
 
-        <Rect x="0" y="0" width={W} height={SKY} fill="url(#sky)" />
+          <Rect x="0" y="0" width={W} height={SKY} fill="url(#sky)" />
 
-        {/* Soil bands, dry tone first; water is painted over them. */}
-        <Rect x="0" y={TOP_START} width={W} height={topBandH} fill={Colors.tertiaryContainer} opacity={0.35} />
-        <Rect x="0" y={TOP_END} width={W} height={rootBandH} fill={Colors.tertiaryContainer} opacity={0.22} />
+          {/* Dry soil first; water is painted over it from the left. */}
+          <Rect x="0" y={SKY} width={W} height={TOP_END - SKY} fill={SOIL_DRY} />
+          <Rect x="0" y={TOP_END} width={W} height={DEEP_START - TOP_END} fill={SOIL_DRY} />
+          <Rect x="0" y={DEEP_START} width={W} height={H - DEEP_START} fill={SOIL_DEEP} />
 
-        {topFrac > 0 ? (
-          <Rect
-            x="0" y={TOP_END - topBandH * topFrac}
-            width={W} height={topBandH * topFrac}
-            fill="url(#water)"
-          />
-        ) : null}
-        {rootFrac > 0 ? (
-          <Rect
-            x="0" y={ROOT_END - rootBandH * rootFrac}
-            width={W} height={rootBandH * rootFrac}
-            fill="url(#water)"
-          />
-        ) : null}
+          <Rect x="0" y={SKY} width={fill(surface)} height={TOP_END - SKY} fill={WATER} opacity={0.85} />
+          <Rect x="0" y={TOP_END} width={fill(root)} height={DEEP_START - TOP_END} fill={WATER} opacity={0.85} />
 
-        {/* Ground line and the boundary between the two measured zones. */}
-        <Rect x="0" y={TOP_START - 1} width={W} height={2} fill={Colors.outline} opacity={0.5} />
-        <Rect x="0" y={TOP_END} width={W} height={1} fill={Colors.outline} opacity={0.35} />
+          {/* Band boundaries, and the ground line itself. */}
+          <Rect x="0" y={SKY - 1.5} width={W} height={3} fill={INK} opacity={0.45} />
+          <Rect x="0" y={TOP_END} width={W} height={1} fill={INK} opacity={0.2} />
+          <Rect x="0" y={DEEP_START} width={W} height={1} fill={INK} opacity={0.2} />
 
-        {/* A plant, rooted into the zone the lower reading describes. */}
-        <G stroke={Colors.onSurfaceVariant} strokeWidth="1.6" fill="none" opacity={0.75}>
-          <Path d={`M160 ${TOP_START} L160 ${TOP_START - SKY * 0.62}`} />
-          <Path d={`M160 ${TOP_START - SKY * 0.3} C 140 ${TOP_START - SKY * 0.5}, 134 ${TOP_START - SKY * 0.78}, 150 ${TOP_START - SKY * 0.84}`} />
-          <Path d={`M160 ${TOP_START - SKY * 0.42} C 180 ${TOP_START - SKY * 0.6}, 188 ${TOP_START - SKY * 0.88}, 171 ${TOP_START - SKY * 0.95}`} />
-        </G>
+          {/* The plant, rooted into the band the lower reading describes. */}
+          <G>
+            <Path
+              d={`M160 ${SKY} L160 ${SKY - SKY * 0.52}`}
+              stroke="#4e7a2e"
+              strokeWidth="2.4"
+              fill="none"
+              strokeLinecap="round"
+            />
+            <Path
+              d={`M160 ${SKY - SKY * 0.3} C 138 ${SKY - SKY * 0.42}, 132 ${SKY - SKY * 0.74}, 152 ${SKY - SKY * 0.78} Z`}
+              fill="#6aa84f"
+            />
+            <Path
+              d={`M160 ${SKY - SKY * 0.4} C 182 ${SKY - SKY * 0.52}, 190 ${SKY - SKY * 0.84}, 168 ${SKY - SKY * 0.88} Z`}
+              fill="#7ebc5f"
+            />
+          </G>
 
-        <G stroke={Colors.onSurfaceVariant} strokeWidth="1.3" fill="none" opacity={0.5}>
-          <Path d={`M160 ${TOP_START} L160 ${TOP_END + rootBandH * 0.72}`} />
-          <Path d={`M160 ${TOP_END - topBandH * 0.3} C 142 ${TOP_END + rootBandH * 0.1}, 132 ${TOP_END + rootBandH * 0.3}, 126 ${TOP_END + rootBandH * 0.55}`} />
-          <Path d={`M160 ${TOP_END + rootBandH * 0.08} C 180 ${TOP_END + rootBandH * 0.2}, 192 ${TOP_END + rootBandH * 0.4}, 197 ${TOP_END + rootBandH * 0.64}`} />
-          <Path d={`M160 ${TOP_END + rootBandH * 0.35} C 150 ${TOP_END + rootBandH * 0.5}, 146 ${TOP_END + rootBandH * 0.62}, 148 ${TOP_END + rootBandH * 0.8}`} />
-        </G>
+          <G stroke="#7a5c38" strokeWidth="1.8" fill="none" strokeLinecap="round">
+            <Path d={`M160 ${SKY} L160 ${DEEP_START - 8}`} />
+            <Path d={`M160 ${TOP_END} C 140 ${TOP_END + 18}, 130 ${TOP_END + 34}, 126 ${DEEP_START - 14}`} />
+            <Path d={`M160 ${TOP_END + 8} C 180 ${TOP_END + 22}, 192 ${TOP_END + 38}, 196 ${DEEP_START - 10}`} />
+            <Path d={`M160 ${TOP_END + 30} C 150 ${TOP_END + 42}, 147 ${TOP_END + 52}, 149 ${DEEP_START - 6}`} />
+          </G>
 
-        {/* Sun, so the band above the ground reads as sky rather than as a third layer. */}
-        <Circle cx={W - 42} cy={SKY * 0.46} r={SKY * 0.3} fill={Colors.tertiary} opacity={0.5} />
-      </Svg>
+          {/* Labels sit on the dry side, which is why the fill runs sideways. */}
+          <SvgText
+            x={W - 12}
+            y={(SKY + TOP_END) / 2 + 4}
+            textAnchor="end"
+            fontSize="11"
+            fontWeight="700"
+            fill={INK}
+          >
+            {topPct === null ? 'Top 5 cm' : `Top 5 cm · ${topPct}%`}
+          </SvgText>
+          <SvgText
+            x={W - 12}
+            y={(TOP_END + DEEP_START) / 2 + 4}
+            textAnchor="end"
+            fontSize="11"
+            fontWeight="700"
+            fill={INK}
+          >
+            {rootPct === null ? 'Root zone, to 1 m' : `Root zone, to 1 m · ${rootPct}%`}
+          </SvgText>
+          <SvgText x={W - 12} y={H - 7} textAnchor="end" fontSize="10" fontWeight="700" fill={INK} opacity={0.75}>
+            Deeper soil
+          </SvgText>
+        </Svg>
+      </View>
+
+      <View style={styles.legend}>
+        <View style={styles.swatch} />
+        <Text style={styles.legendText}>Blue shows water, as a share of what the soil can hold</Text>
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wrap: { gap: Spacing.sm },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  swatch: { width: 12, height: 12, borderRadius: 3, backgroundColor: WATER },
+  legendText: { fontSize: 12, lineHeight: 16, color: Colors.onSurfaceVariant, flex: 1 },
+});

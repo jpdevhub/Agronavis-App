@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { ImageBackground, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { warmApi } from '@/services/warmup';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 
@@ -14,7 +14,7 @@ import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme'
  * Bundled rather than fetched, so it renders with no network and no
  * third-party host — which is the state a good share of first launches are in.
  */
-const FIELD_IMAGE = require('@/assets/images/agronavis.png');
+const FIELD_IMAGE = require('@/assets/images/agronavis.jpg');
 
 export default function WelcomeScreen() {
   const router = useRouter();

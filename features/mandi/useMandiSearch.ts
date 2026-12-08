@@ -4,7 +4,7 @@ import type { MandiPrice, MandiSearchResult, MandiSource } from '@agronavis/shar
 import { marketApi } from '@/services/endpoints';
 import { useFarmer } from '@/hooks/useFarmer';
 
-export type MandiFilter = { state: string };
+export type MandiFilter = { state: string; district: string };
 
 const SOURCE_LABEL: Record<MandiSource, string> = {
   agmarknet_district: 'Live · Agmarknet',
@@ -45,16 +45,22 @@ export function useMandiSearch(commodity?: string) {
   const { data: farmer } = useFarmer();
   const [override, setOverride] = useState<MandiFilter | null>(null);
 
+  /**
+   * The farmer's own district by default, so the first answer is the one
+   * measured where they sell. The API tries that district and falls back to
+   * the whole state on its own, reporting which it used.
+   */
   const filter = useMemo<MandiFilter>(
-    () => override ?? { state: farmer?.state ?? '' },
-    [override, farmer?.state],
+    () => override ?? { state: farmer?.state ?? '', district: farmer?.district ?? '' },
+    [override, farmer?.state, farmer?.district],
   );
 
   const query = useQuery<MandiSearchResult>({
-    queryKey: ['market', 'mandi', filter.state, commodity ?? ''],
+    queryKey: ['market', 'mandi', filter.state, filter.district, commodity ?? ''],
     queryFn: () =>
       marketApi.mandi({
         state: filter.state,
+        ...(filter.district ? { district: filter.district } : {}),
         ...(commodity ? { commodity } : {}),
       }),
     enabled: filter.state.trim().length > 0,

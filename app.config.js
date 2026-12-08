@@ -49,6 +49,23 @@ module.exports = () => ({
   newArchEnabled: true,
   assetBundlePatterns: ['assets/images/*'],
 
+  /*
+   * Over-the-air updates.
+   *
+   * A JavaScript-only fix reaches farmers in minutes instead of waiting out a
+   * store review, which matters for a crop app where a broken screen during
+   * sowing week is a season, not an inconvenience.
+   *
+   * `appVersion` ties the runtime to the version above, so an update only ever
+   * lands on a build that shares it. Anything touching native code — a new
+   * permission, a plugin, an SDK bump — has to go through the store, and
+   * bumping the version is what stops an update being handed to a binary that
+   * cannot run it.
+   */
+  updates: {
+    url: 'https://u.expo.dev/8a29ef5b-4b2a-4b41-949e-c391efad1ad9',
+  },
+
   splash: {
     image: './assets/images/splash-icon.png',
     resizeMode: 'contain',
@@ -70,6 +87,7 @@ module.exports = () => ({
 
   android: {
     package: 'com.agronavis.app',
+    runtimeVersion: { policy: 'appVersion' },
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       backgroundColor: '#0E3D1F',
@@ -143,6 +161,9 @@ module.exports = () => ({
       },
     ],
     './plugins/withAbiFilter',
+    // Last of the Android plugins: it strips attributes the ones above write,
+    // so it has to run after them.
+    './plugins/withEdgeToEdgeTheme',
     './plugins/withR8Optimisation',
     './plugins/withReleaseSigning',
   ],
