@@ -17,6 +17,8 @@ import { Colors, Spacing, Type } from '@/constants/theme';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { LoadingScreen, ScreenError } from '@/components/ui';
 import { readLanding, writeLanding, type Landing } from '@/features/auth/landingCache';
+import { isAuthCallback } from '@/features/auth/callbackLink';
+import { onSignOut } from '@/features/auth/signOutCleanup';
 import { ConnectivityProvider, NetworkBanner } from '@/shared/network';
 import { isUsable, mapNetInfoToConnectivity } from '@/shared/network/connectivity';
 import { useAppFonts } from '@/features/typography/useAppFonts';
@@ -114,6 +116,18 @@ const persister = createAsyncStoragePersister({
   key: 'agronavis.query-cache',
   // Writing on every change thrashes storage while a screen is loading.
   throttleTime: 2_000,
+});
+
+/*
+ * The cache holds the last farmer's farm. Seven days of it, on disk.
+ *
+ * `clear()` empties what is in memory; `removeClient()` deletes what was
+ * written to AsyncStorage, which is the copy that would otherwise still be
+ * there tomorrow for whoever is holding the phone.
+ */
+onSignOut('query cache', async () => {
+  queryClient.clear();
+  await persister.removeClient();
 });
 
 /**
@@ -229,6 +243,8 @@ function AppShell() {
   const isOffline = useAuthStore((s) => s.isOffline);
   const initialize = useAuthStore((s) => s.initialize);
   const setSession = useAuthStore((s) => s.setSession);
+  // Read so a link cannot replace a session that is already signed in.
+  const session = useAuthStore((s) => s.session);
 
   /**
    * True while the session is being confirmed against the API, which is also
@@ -279,10 +295,32 @@ function AppShell() {
 
   useEffect(() => initialize(), [initialize]);
 
-  // Supabase email confirmation arrives as a deep link with tokens in the hash.
+  /*
+   * Supabase email confirmation arrives as a deep link with tokens in the hash.
+   *
+   * This used to take tokens from a link on any path and call `setSession`
+   * with them, over a live session and without asking. A link is something
+   * anyone can send: `agronavis://anything#access_token=…&refresh_token=…`
+   * in a message signed the farmer into the sender's account silently, and
+   * every field, scan and soil test they entered afterwards went there.
+   *
+   * Two things close it. The tokens are only read from the one path the
+   * confirmation mail actually uses, so a link pointing anywhere else is
+   * ignored. And a farmer who is already signed in is left alone — the
+   * legitimate case is confirming a new account, never swapping one live
+   * session for another.
+   */
   useEffect(() => {
-    if (!url?.includes('#')) return;
-    const params = new URLSearchParams(url.split('#')[1]);
+    if (!url) return;
+
+    const [path, hash] = url.split('#');
+    if (!hash) return;
+    if (!isAuthCallback(path)) return;
+    // Signing a farmer out of their own account is not something a link gets
+    // to do. They can sign out and open it again if it really is theirs.
+    if (session) return;
+
+    const params = new URLSearchParams(hash);
     const accessToken = params.get('access_token');
     const refreshToken = params.get('refresh_token');
     if (!accessToken || !refreshToken) return;
@@ -292,7 +330,7 @@ function AppShell() {
       .then(({ data, error }) => {
         if (!error && data.session) setSession(data.session);
       });
-  }, [url, setSession]);
+  }, [url, session, setSession]);
 
 
   return (

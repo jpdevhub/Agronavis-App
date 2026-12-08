@@ -6,6 +6,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTranslation } from 'react-i18next';
 import { Colors, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { LANGUAGES } from '@/constants';
+import type { Language } from '@agronavis/shared-types';
 import { Layout } from '@/constants/layout';
 import { setAppLanguage, isInterfaceReady } from '@/i18n';
 import { useUpdateFarmer } from '@/hooks/useFarmer';
@@ -15,13 +16,13 @@ export default function OnboardingLanguage() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const updateFarmer = useUpdateFarmer();
-  const [choice, setChoice] = useState('en');
+  const [choice, setChoice] = useState<Language>('en');
 
   function confirm() {
     setAppLanguage(choice);
     // Stored on the profile so the choice follows the farmer to a new device,
     // and so Sahayak knows which language to answer in.
-    updateFarmer.mutate({ language: choice } as never);
+    updateFarmer.mutate({ language: choice });
     router.push('/(onboarding)/step1' as never);
   }
 

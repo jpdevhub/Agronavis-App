@@ -32,11 +32,23 @@ const AMBER = {
 export function SchemeCard({
   scheme,
   onPress,
+  showDeadline = false,
 }: {
   scheme: Scheme;
   onPress: () => void;
+  /**
+   * Whether to count down to the closing date.
+   *
+   * Off on the home screen. The dates in the seed are one all-India figure
+   * per scheme, while real enrolment cut-offs move by state, season and
+   * crop — so a countdown in front of every farmer is a number that is wrong
+   * for most of them, in the most prominent place the app has. The scheme
+   * directory, which says plainly that it is a directory, is where a date
+   * belongs until the API serves one per state.
+   */
+  showDeadline?: boolean;
 }) {
-  const days = daysLeft(scheme);
+  const days = showDeadline ? daysLeft(scheme) : null;
 
   return (
     <Pressable
@@ -46,7 +58,7 @@ export function SchemeCard({
       accessibilityLabel={
         days === null
           ? `${scheme.fullName}. ${scheme.summary}`
-          : `${scheme.fullName}, ${days} days left to apply`
+          : `${scheme.fullName}, ${deadlineWords(days)}`
       }
     >
       <Morph name="sunny" size={58} color={AMBER.deep}>
@@ -76,6 +88,18 @@ export function SchemeCard({
       </View>
     </Pressable>
   );
+}
+
+/**
+ * The countdown in words.
+ *
+ * "0 days left to apply" is what the old arithmetic printed on the closing
+ * day itself — read as "too late" by a farmer who still had until midnight.
+ */
+function deadlineWords(days: number): string {
+  if (days === 0) return 'last day to apply';
+  if (days === 1) return '1 day left to apply';
+  return `${days} days left to apply`;
 }
 
 function closeLabel(iso: string | null): string {

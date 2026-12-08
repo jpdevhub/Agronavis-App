@@ -23,7 +23,7 @@ import { SectionHead } from '@/components/ui';
 import { AppBar } from '@/components/navigation/AppBar';
 import { SchemeCard } from '@/components/insight/SchemeCard';
 import { SCHEMES } from '@/features/schemes/seed';
-import { daysLeft, type Scheme } from '@/features/schemes/types';
+
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { useFarmer } from '@/hooks/useFarmer';
 import { useFarmFields } from '@/hooks/useFarmFields';
@@ -246,17 +246,22 @@ export default function DashboardScreen() {
   const { byField: cropByField } = useActiveCrops();
 
   /**
-   * The scheme with the nearest closing date, falling back to the first with
-   * no date at all. A list of four on the home screen gets read as furniture;
-   * the one with a deadline is the one worth interrupting for.
+   * One scheme, as a way into the directory — not as a deadline.
+   *
+   * This used to rank by nearest closing date and put that countdown in
+   * front of every farmer. The dates are one all-India figure per scheme in
+   * a local seed whose own comment says to treat it as needing a source
+   * before it is shown as advice, while real cut-offs move by state, season
+   * and crop. So the home screen offered a deadline that was wrong for most
+   * of the people reading it, in the most prominent place the app has, and
+   * correcting one needed an app release.
+   *
+   * Ranking by date is what made it a deadline. Without that it is a
+   * signpost to a directory that describes itself honestly, and the card no
+   * longer counts down. A real per-state date, served by the API with a
+   * source and a checked-on date, is what would earn the countdown back.
    */
-  const nextScheme = useMemo(() => {
-    const dated = SCHEMES
-      .map((scheme) => ({ scheme, days: daysLeft(scheme) }))
-      .filter((row): row is { scheme: Scheme; days: number } => row.days !== null)
-      .sort((a, b) => a.days - b.days);
-    return dated[0]?.scheme ?? SCHEMES[0] ?? null;
-  }, []);
+  const nextScheme = useMemo(() => SCHEMES[0] ?? null, []);
 
   /** The same ground the grid was read from, as a satellite still. */
   const basemap = useMemo(() => staticSatelliteUrl(ndvi.bounds, 380, 150), [ndvi.bounds]);
@@ -394,6 +399,7 @@ export default function DashboardScreen() {
                 // the farm list is the right place only before there is one.
                 onOpen={() => router.push((vigour.kind === 'ready' ? '/crop-health' : '/(tabs)/farm') as never)}
                 onAddTest={() => router.push('/soil/add')}
+                onOpenReport={openSoilReport}
                 onAddCrop={() => router.push('/crops' as never)}
                 onBestCrop={() => router.push({ pathname: '/crops', params: { sort: 'profit' } } as never)}
               />

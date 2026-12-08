@@ -85,6 +85,22 @@ class GemmaLlmModule : Module() {
         loadedPath = null
     }
 
+    /**
+     * A conversation for one question, and nothing carried between them.
+     *
+     * The module used to create one conversation when the model loaded and
+     * send every question down it, so the engine accumulated the whole
+     * session — while `useSahayak` was also prefixing the last six messages
+     * to each prompt. Context was therefore duplicated and grew without
+     * limit: answers drifted, memory climbed, and nothing — not New chat, not
+     * signing out — ever cleared it, so one farmer's questions stayed in
+     * front of the next person to use the handset.
+     *
+     * The app decides what history a question gets. The engine keeps none.
+     */
+    private fun freshConversation(): com.google.ai.edge.litertlm.Conversation? =
+        engine?.createConversation()
+
     override fun definition() = ModuleDefinition {
         Name("GemmaLlm")
         Events("onToken")
@@ -207,7 +223,7 @@ class GemmaLlmModule : Module() {
                     isCancelled = false
                     // Leftovers from a cancelled answer must not open the next one.
                     synchronized(this@GemmaLlmModule) { pendingTokens.setLength(0) }
-                    val conv = conversation
+                    val conv = freshConversation()
                     if (conv == null) {
                         promise.reject("NOT_LOADED", "Model not loaded. Call load() first.", null)
                         return@launch
@@ -224,6 +240,8 @@ class GemmaLlmModule : Module() {
                         }
                     } finally {
                         flushTokens(true)
+                        // One question, one conversation, released with it.
+                        runCatching { conv.close() }
                     }
                     promise.resolve(sb.toString())
                 } catch (ex: Exception) {
@@ -243,7 +261,7 @@ class GemmaLlmModule : Module() {
                     isCancelled = false
                     // Leftovers from a cancelled answer must not open the next one.
                     synchronized(this@GemmaLlmModule) { pendingTokens.setLength(0) }
-                    val conv = conversation
+                    val conv = freshConversation()
                     if (conv == null) {
                         promise.reject("NOT_LOADED", "Model not loaded. Call load() first.", null)
                         return@launch
@@ -266,6 +284,8 @@ class GemmaLlmModule : Module() {
                         }
                     } finally {
                         flushTokens(true)
+                        // One question, one conversation, released with it.
+                        runCatching { conv.close() }
                     }
                     promise.resolve(sb.toString())
                 } catch (ex: Exception) {

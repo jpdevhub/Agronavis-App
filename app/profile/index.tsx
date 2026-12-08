@@ -227,7 +227,7 @@ export default function ProfileScreen() {
                     key={l.code}
                     onPress={() => {
                       setAppLanguage(l.code);
-                      updateFarmer.mutate({ language: l.code } as never);
+                      updateFarmer.mutate({ language: l.code });
                       setLangOpen(false);
                     }}
                     style={[styles.langRow, l.code === farmer?.language && styles.langRowActive]}

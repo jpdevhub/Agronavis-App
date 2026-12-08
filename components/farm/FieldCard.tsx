@@ -24,6 +24,7 @@ export function FieldCard({
   canAddTest,
   onOpen,
   onAddTest,
+  onOpenReport,
 }: {
   name: string;
   areaAcres: number;
@@ -38,6 +39,8 @@ export function FieldCard({
   canAddTest: boolean;
   onOpen: () => void;
   onAddTest: () => void;
+  /** The district estimate or lab test in full. */
+  onOpenReport: () => void;
   onAddCrop: () => void;
   onBestCrop: () => void;
 }) {
