@@ -87,6 +87,8 @@ export type FarmFieldRow = {
   /** Resolved from the drawn boundary, so soil matches where the land is. */
   state: string | null;
   district: string | null;
+  irrigated?: boolean | null;
+  is_partner?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -310,6 +312,48 @@ export type NdviReadingRow = {
   scene_id: string | null;
   /** Row-major NDVI for the sample box, for drawing it. */
   grid: { side: number; values: number[] } | null;
+  created_at: string;
+};
+
+export type WaterFlag = 'flooded' | 'drained' | 'transitional' | 'low_pixel_count';
+export type WaterRegime = 'continuous' | 'single_aeration' | 'multiple_aeration';
+
+export type Sentinel1ReadingRow = {
+  id: string;
+  field_id: string;
+  captured_on: string;
+  vv_db: number;
+  vh_db: number;
+  vh_vv_db: number;
+  water_flag: WaterFlag;
+  drainage_event: boolean;
+  pixels: number;
+  scene_id: string;
+  orbit_direction: string | null;
+  created_at: string;
+};
+
+export type FieldRecordRow = {
+  id: string;
+  field_id: string;
+  season: string;
+  crop: string;
+  variety: string | null;
+  water_regime: WaterRegime;
+  transplanting_date: string | null;
+  harvest_date: string | null;
+  drainage_events: Json;
+  organic_amendment_type:
+    | 'none'
+    | 'straw_short'
+    | 'straw_long'
+    | 'compost'
+    | 'farmyard_manure'
+    | 'green_manure'
+    | null;
+  organic_amendment_t_per_ha: number | null;
+  yield_kg: number | null;
+  recorded_at: string;
   created_at: string;
 };
 
@@ -590,6 +634,22 @@ export interface Database {
       ndvi_readings: Table<
         NdviReadingRow,
         'id' | 'created_at' | 'pixels' | 'cloud_percent' | 'scene_id' | 'grid'
+      >;
+      sentinel1_readings: Table<
+        Sentinel1ReadingRow,
+        'id' | 'created_at' | 'orbit_direction' | 'drainage_event'
+      >;
+      field_records: Table<
+        FieldRecordRow,
+        | 'id'
+        | 'created_at'
+        | 'variety'
+        | 'transplanting_date'
+        | 'harvest_date'
+        | 'drainage_events'
+        | 'organic_amendment_type'
+        | 'organic_amendment_t_per_ha'
+        | 'yield_kg'
       >;
       notifications: Table<
         NotificationRow,

@@ -8,10 +8,10 @@ import { Loader, NavScrim } from '@/components/ui';
 import { Colors, Elevation, Shape, Spacing, Type, TypeEmphasized } from '@/constants/theme';
 import { Layout } from '@/constants/layout';
 import { useGoBack } from '@/hooks/useGoBack';
-import { useNdvi } from '@/hooks/useSatellite';
+import { useDrainageMonitoring, useNdvi } from '@/hooks/useSatellite';
 import { useFarmFields } from '@/hooks/useFarmFields';
 import { useFarmStore } from '@/store/useFarmStore';
-import { vigourState } from '@/features/insight/cardState';
+import { drainageState, vigourState } from '@/features/insight/cardState';
 import { useHeatmapFile } from '@/features/insight/heatmapFile';
 
 const SATELLITE_STYLE = 'mapbox://styles/mapbox/satellite-streets-v12';
@@ -45,14 +45,15 @@ export default function CropHealthScreen() {
   const insets = useSafeAreaInsets();
   const fieldId = useFarmStore((s) => s.activeFieldId);
   const ndvi = useNdvi();
+  const drainage = useDrainageMonitoring();
   const { data: fields } = useFarmFields();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await ndvi.refetch();
+    await Promise.all([ndvi.refetch(), drainage.refetch()]);
     setRefreshing(false);
-  }, [ndvi]);
+  }, [ndvi, drainage]);
 
   // Mapbox's native ImageSource cannot load a data URI, so the PNG the API
   // sent is written to a file first. Null until that is done.
@@ -65,6 +66,13 @@ export default function CropHealthScreen() {
     available: ndvi.available,
     latest: ndvi.latest,
     change: ndvi.change,
+  });
+  const radar = drainageState({
+    hasField: Boolean(fieldId),
+    isLoading: drainage.isLoading,
+    available: drainage.available,
+    latest: drainage.latest,
+    drainageEventCount: drainage.drainageEvents.length,
   });
 
   // The drawn boundary, if this field has one, to sit over the heatmap.
@@ -240,6 +248,19 @@ export default function CropHealthScreen() {
           ) : null}
 
           <View style={styles.card}>
+            <Text style={styles.cardTitle}>Standing water & drainage (Sentinel-1 radar)</Text>
+            <Text style={styles.cardBody}>
+              {radar.kind === 'ready'
+                ? `${radar.waterLabel} on ${shortDate(radar.measuredOn!)} · ${radar.drainageEventCount} drainage event${radar.drainageEventCount === 1 ? '' : 's'} detected.`
+                : radar.kind === 'unavailable'
+                  ? 'Sentinel-1 radar status could not be loaded just now.'
+                  : radar.kind === 'no-field'
+                    ? 'Select a mapped field to track radar water management.'
+                    : 'No Sentinel-1 radar pass has been recorded for this field yet.'}
+            </Text>
+          </View>
+
+          <View style={styles.card}>
             <Text style={styles.cardTitle}>What this measures</Text>
             <Text style={styles.cardBody}>
               A healthy leaf reflects near-infrared light hard and absorbs red light to
@@ -254,9 +275,9 @@ export default function CropHealthScreen() {
           </View>
 
           <Text style={styles.footnote}>
-            Sentinel-2 at 10 m, from the European Space Agency via the Copernicus open data
-            programme. Revisits about every five days; cloudy passes are skipped, so a gap in the
-            list usually means a gap in the weather.
+            Contains modified Copernicus Sentinel data. Sentinel-2 at 10 m and Sentinel-1 radar
+            from the European Space Agency via the Copernicus open data programme. Cloudy Sentinel-2
+            passes are skipped, while Sentinel-1 radar sees through cloud.
             The map beneath is Mapbox imagery, which carries no date.
           </Text>
         </ScrollView>

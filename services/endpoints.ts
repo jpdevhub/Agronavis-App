@@ -1,6 +1,10 @@
 import type {
+  DrainageReport,
+  FieldRecord,
   NdviReport,
+  PartnerMonitoringFeed,
   SatellitePassReport,
+  UpsertFieldRecordPayload,
   Advisory,
   AppNotification,
   CommunityPost,
@@ -189,6 +193,16 @@ export const satelliteApi = {
     api.get<SatellitePassReport>(`/satellite/farm/${farmId}`, { days }),
   /** Crop vigour, from what the nightly job measured. */
   ndvi: (fieldId: string) => api.get<NdviReport>(`/satellite/ndvi/field/${fieldId}`),
+  /** Sentinel-1 radar water-management & drainage events for a field. */
+  drainage: (fieldId: string, limit = 24) =>
+    api.get<DrainageReport>(`/satellite/drainage/field/${fieldId}`, { limit }),
+  /** Partner-field Sentinel-1 monitoring feed JSON. */
+  partnerMonitoring: () => api.get<PartnerMonitoringFeed>('/satellite/monitoring/partner'),
+  /** W2 field-records (crop, water regime, drainage dates, yield). */
+  listFieldRecords: (fieldId: string) =>
+    api.get<FieldRecord[]>(`/satellite/field-records/${fieldId}`),
+  saveFieldRecord: (payload: UpsertFieldRecordPayload) =>
+    api.post<FieldRecord>('/satellite/field-records', payload),
 };
 
 export const communitySafetyApi = {

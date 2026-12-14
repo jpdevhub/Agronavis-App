@@ -1,5 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
-import type { NdviReport, SatellitePassReport } from '@agronavis/shared-types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  DrainageReport,
+  FieldRecord,
+  NdviReport,
+  SatellitePassReport,
+  UpsertFieldRecordPayload,
+} from '@agronavis/shared-types';
 import { satelliteApi } from '@/services/endpoints';
 import { useFarmStore } from '@/store/useFarmStore';
 
@@ -72,5 +78,58 @@ export function useNdvi() {
     available: report?.available ?? true,
     isLoading: query.isLoading,
     refetch: query.refetch,
+  };
+}
+
+/**
+ * Sentinel-1 radar standing-water & drainage monitoring for the selected field.
+ */
+export function useDrainageMonitoring(limit = 24) {
+  const fieldId = useFarmStore((s) => s.activeFieldId);
+
+  const query = useQuery({
+    queryKey: ['drainage', fieldId, limit],
+    queryFn: () => satelliteApi.drainage(fieldId!, limit),
+    enabled: Boolean(fieldId),
+    staleTime: 6 * 60 * 60_000,
+  });
+
+  const report: DrainageReport | undefined = query.data;
+
+  return {
+    report,
+    latest: report?.latest ?? null,
+    drainageEvents: report?.drainageEvents ?? [],
+    history: report?.history ?? [],
+    attribution: report?.attribution ?? 'Contains modified Copernicus Sentinel data',
+    available: report?.available ?? true,
+    isLoading: query.isLoading,
+    refetch: query.refetch,
+  };
+}
+
+/** W2 field-records log for the active field. */
+export function useFieldRecords() {
+  const fieldId = useFarmStore((s) => s.activeFieldId);
+  const queryClient = useQueryClient();
+
+  const query = useQuery<FieldRecord[]>({
+    queryKey: ['field-records', fieldId],
+    queryFn: () => satelliteApi.listFieldRecords(fieldId!),
+    enabled: Boolean(fieldId),
+  });
+
+  const save = useMutation({
+    mutationFn: (payload: UpsertFieldRecordPayload) => satelliteApi.saveFieldRecord(payload),
+    onSuccess: (_saved, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ['field-records', vars.fieldId] });
+    },
+  });
+
+  return {
+    records: query.data ?? [],
+    isLoading: query.isLoading,
+    refetch: query.refetch,
+    save,
   };
 }

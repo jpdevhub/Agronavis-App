@@ -307,3 +307,45 @@ export function vigourState(input: {
     measuredOn: input.latest.date,
   };
 }
+
+export interface DrainageState {
+  kind: CardKind;
+  waterLabel: 'Flooded' | 'Drained' | 'Transitional' | 'Low pixel count' | null;
+  drainageEventCount: number;
+  measuredOn: string | null;
+}
+
+const WATER_LABELS: Record<
+  'flooded' | 'drained' | 'transitional' | 'low_pixel_count',
+  DrainageState['waterLabel']
+> = {
+  flooded: 'Flooded',
+  drained: 'Drained',
+  transitional: 'Transitional',
+  low_pixel_count: 'Low pixel count',
+};
+
+/** Sentinel-1 radar standing-water & drainage state for a mapped field. */
+export function drainageState(input: {
+  hasField: boolean;
+  isLoading: boolean;
+  available: boolean;
+  latest: {
+    date: string;
+    waterFlag: 'flooded' | 'drained' | 'transitional' | 'low_pixel_count';
+  } | null;
+  drainageEventCount: number;
+}): DrainageState {
+  const empty = { waterLabel: null, drainageEventCount: 0, measuredOn: null } as const;
+  if (!input.hasField) return { kind: 'no-field', ...empty };
+  if (input.isLoading) return { kind: 'loading', ...empty };
+  if (!input.available) return { kind: 'unavailable', ...empty };
+  if (!input.latest) return { kind: 'no-data', ...empty };
+
+  return {
+    kind: 'ready',
+    waterLabel: WATER_LABELS[input.latest.waterFlag],
+    drainageEventCount: input.drainageEventCount,
+    measuredOn: input.latest.date,
+  };
+}
